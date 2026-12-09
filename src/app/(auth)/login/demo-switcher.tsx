@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronRight, HandHeart, MoonStar, Store, UserRound, Car, type LucideIcon } from "lucide-react";
-import { motion } from "framer-motion";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { DemoRole } from "@/lib/demo";
@@ -28,17 +27,14 @@ function RoleButton({ option, index }: { option: DemoOption; index: number }) {
   const mine = pending && data?.get("role") === option.role;
   const { icon: Icon, tint } = ICONS[option.role];
   return (
-    <motion.button
+    <button
       type="submit"
       name="role"
       value={option.role}
       disabled={pending}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.05 * index, type: "spring", stiffness: 380, damping: 30 }}
-      whileTap={{ scale: 0.98 }}
+      style={{ animationDelay: `${0.05 * index}s` }}
       className={cn(
-        "glass flex min-h-16 w-full items-center gap-3.5 rounded-2xl px-4 py-3 text-left outline-none transition-opacity focus-visible:ring-3 focus-visible:ring-ring/50",
+        "glass flex min-h-16 w-full animate-swap-in items-center gap-3.5 rounded-2xl px-4 py-3 text-left outline-none transition-[transform,opacity] focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]",
         pending && !mine && "opacity-50",
       )}
     >
@@ -50,7 +46,7 @@ function RoleButton({ option, index }: { option: DemoOption; index: number }) {
         <span className="block truncate text-sm text-muted-foreground">{option.who}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-    </motion.button>
+    </button>
   );
 }
 

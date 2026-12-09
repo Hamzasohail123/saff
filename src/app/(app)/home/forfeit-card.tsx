@@ -1,6 +1,5 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, Lock } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -17,7 +16,6 @@ export type ForfeitCardData =
 export function ForfeitCard({ data }: { data: ForfeitCardData }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const reduce = useReducedMotion();
 
   const header = (
     <p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
@@ -99,16 +97,8 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
           );
         })}
       </div>
-      <AnimatePresence initial={false}>
-        {chosen && (
-          <motion.div
-            key="go"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: reduce ? 0 : 0.2 }}
-            className="space-y-3 overflow-hidden"
-          >
+      {chosen && (
+          <div className="animate-swap-in space-y-3">
             <p className="text-sm text-muted-foreground">{FORFEITS.find((f) => f.id === chosen)?.blurb}</p>
             <button
               type="button"
@@ -124,9 +114,8 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
             >
               I&apos;ll do it
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </GlassCard>
   );
 }

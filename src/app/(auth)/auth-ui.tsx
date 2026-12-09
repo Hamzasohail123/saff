@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { cn } from "@/lib/utils";
@@ -54,19 +53,14 @@ export function SubmitButton({ children, pendingLabel, disabled }: { children: R
 
 export function FormError({ message }: { message?: string }) {
   return (
-    <AnimatePresence initial={false}>
-      {message && (
-        <motion.p
-          role="alert"
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          className="rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive"
-        >
-          {message}
-        </motion.p>
-      )}
-    </AnimatePresence>
+    message ? (
+      <p
+        role="alert"
+        className="animate-drop-in rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-semibold text-destructive"
+      >
+        {message}
+      </p>
+    ) : null
   );
 }
 
@@ -114,7 +108,7 @@ export function ChoicePill({
 export function BrandMark({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <header className="flex flex-col items-center gap-2 pt-6 pb-6 text-center text-sky-ink">
-      <span lang="ar" className="font-arabic text-6xl leading-none font-bold text-sky-accent drop-shadow-[0_4px_24px_var(--sky-accent)]">
+      <span lang="ar" data-logo className="font-arabic text-6xl leading-none font-bold text-sky-accent drop-shadow-[0_4px_24px_var(--sky-accent)]">
         صف
       </span>
       <h1 className="font-heading text-[28px] leading-tight font-extrabold">{title}</h1>

@@ -1,8 +1,7 @@
 "use client";
 
 import { Car, Check, Footprints } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { AvatarStack } from "@/components/saff/avatar";
 import { cn } from "@/lib/utils";
@@ -30,9 +29,10 @@ export interface GoingButtonProps {
 export function GoingButton({ slotId, prayer, myMode, me, others, squadSize }: GoingButtonProps) {
   const [pending, start] = useTransition();
   const [mode, setOptimisticMode] = useOptimistic(myMode);
-  const reduce = useReducedMotion();
+  const [touched, setTouched] = useState(false);
 
   const choose = (next: Mode | null) => {
+    setTouched(true);
     start(async () => {
       setOptimisticMode(next);
       navigator.vibrate?.(next ? 20 : 0);
@@ -79,18 +79,11 @@ export function GoingButton({ slotId, prayer, myMode, me, others, squadSize }: G
                   : "border border-input bg-background/60 text-foreground hover:border-emerald/60",
               )}
             >
-              <AnimatePresence initial={false} mode="popLayout">
-                <motion.span
-                  key={on ? "on" : "off"}
-                  initial={{ opacity: 0, y: reduce ? 0 : 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduce ? 0 : -8 }}
-                  className="flex items-center gap-2"
-                >
-                  {on ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <Icon className="size-5" aria-hidden />}
-                  {label}
-                </motion.span>
-              </AnimatePresence>
+              {/* Re-keyed on toggle so the label slides in; no animation on first paint */}
+              <span key={on ? "on" : "off"} className={cn("flex items-center gap-2", touched && "animate-swap-in")}>
+                {on ? <Check className="size-5" strokeWidth={3} aria-hidden /> : <Icon className="size-5" aria-hidden />}
+                {label}
+              </span>
             </button>
           );
         })}
