@@ -18,7 +18,7 @@ import { JoinForm } from "./join-form";
 
 export const metadata: Metadata = { title: "Join a squad" };
 
-const PREVIEW_SPOTS = 10;
+const PREVIEW_SPOTS = 7;
 
 async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"] }) {
   const code = normalizeInviteCode((await params).code);
@@ -55,7 +55,10 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
   return (
     <div className="space-y-4">
       {user?.isDemo && <DemoBanner />}
-      <header className="space-y-1 pt-2 text-center text-sky-ink">
+      <header className="space-y-1 pt-6 pb-2 text-center text-sky-ink">
+        <span lang="ar" aria-hidden className="block font-arabic text-5xl leading-none font-bold text-sky-accent light:text-gold drop-shadow-[0_4px_24px_var(--sky-accent)]">
+          صف
+        </span>
         <p className="text-xs font-bold tracking-[0.14em] text-sky-ink-muted uppercase">You&apos;re invited to</p>
         <h1 className="font-heading text-[28px] leading-tight font-extrabold">{squad.name}</h1>
         <p className="text-sm text-sky-ink-muted">
@@ -65,7 +68,7 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
 
       <GlassCard tone="sky" className="space-y-4">
         {/* Logged-out visitors only see faces, never names */}
-        <ul aria-label={`${count} in the squad`} className="flex flex-wrap justify-center -space-x-2.5">
+        <ul aria-label={`${count} in the squad`} className="flex justify-center -space-x-2.5">
           {spots.map((m, i) => (
             <li key={i}>
               <Avatar seed={m.user.avatarSeed} name="" size="md" className="ring-2 ring-background" />
@@ -82,11 +85,11 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
         </p>
         {user && (
           <div className="space-y-2 border-t border-border pt-4 text-sm">
-            <p className="flex items-center gap-2">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-muted-foreground">Led by</span>
               <span className="font-semibold">{squad.leader.name}</span>
               {squad.leader.masjidApproved && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald/12 px-2 py-0.5 text-xs font-semibold text-emerald">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald/12 whitespace-nowrap px-2 py-0.5 text-xs font-semibold text-emerald">
                   <BadgeCheck className="size-3.5" aria-hidden />
                   Masjid-approved
                 </span>

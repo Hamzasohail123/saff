@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { shoot } from "./helpers";
+import { applyTheme, demoLogin, shoot, THEMES } from "./helpers";
 
 // Visual proof per screen at 390x844, dark + light. Later FEATs append screens here.
 
@@ -38,11 +38,64 @@ test.describe("auth screens", () => {
     await shoot(page, "signup", "/signup");
   });
 
-  test("/home and /me/role as a demo parent", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByRole("button", { name: "Enter as Parent" }).click();
-    await page.waitForURL("**/home");
-    await shoot(page, "home-placeholder", "/home");
+  test("/me/role as a demo parent", async ({ page }) => {
+    await demoLogin(page, "Parent");
     await shoot(page, "me-role", "/me/role");
+  });
+});
+
+test.describe("squads, invites and home", () => {
+  test("/home as member", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "home-member", "/home", { scrollSteps: 2 });
+  });
+
+  test("/home as leader", async ({ page }) => {
+    await demoLogin(page, "Leader");
+    await shoot(page, "home-leader", "/home", { scrollSteps: 2 });
+    await shoot(page, "squad-invite", "/squad/invite");
+    await shoot(page, "squad-settings", "/squad/settings", { scrollSteps: 3 });
+  });
+
+  test("/home as parent and /me/children", async ({ page }) => {
+    await demoLogin(page, "Parent");
+    await shoot(page, "home-parent", "/home");
+    await shoot(page, "me-children", "/me/children", { scrollSteps: 1 });
+  });
+
+  test("/squad/new steps", async ({ page }) => {
+    await demoLogin(page, "Leader");
+    for (const theme of THEMES) {
+      await applyTheme(page, theme);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto("/squad/new");
+      await page.waitForFunction((t) => document.documentElement.classList.contains(t), theme);
+      await page.getByLabel("Squad name").fill("Brick Lane Fajr Crew");
+      await page.getByLabel("Masjid").fill("Brick Lane Mosque");
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-1-${theme}.png` });
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByLabel("Meeting point").fill("Aldgate East, Exit 3");
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-2-${theme}.png` });
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-3-${theme}.png` });
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-4-${theme}.png` });
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-5-${theme}.png` });
+      await page.getByRole("button", { name: "Next" }).click();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `artifacts/screenshots/squad-new-6-${theme}.png` });
+    }
+  });
+
+  test("/join preview logged out and as an adult", async ({ page }) => {
+    await shoot(page, "join-public", "/join/ELFAJR");
+    await demoLogin(page, "Ansar");
+    await shoot(page, "join-adult", "/join/ELFAJR");
   });
 });

@@ -17,6 +17,14 @@ export const DEFAULT_OFFSETS: IqamahOffsets = { FAJR: 20, DHUHR: 15, ASR: 10, MA
 export const TARAWEEH_AFTER_ISHA_MIN = 10;
 export const TARAWEEH_IQAMAH_MIN = 5;
 export const TARAWEEH_WINDOW_MIN = 90;
+/** Check-in stays open until iqamah + 20 min (D10). */
+export const CHECKIN_GRACE_MIN = 20;
+
+/** When a slot's check-in window closes (ignores the demo override). */
+export function slotClosesAt(slot: { prayer: Prayer; iqamahAt: Date }): Date {
+  const grace = slot.prayer === "TARAWEEH" ? TARAWEEH_WINDOW_MIN : CHECKIN_GRACE_MIN;
+  return new Date(slot.iqamahAt.getTime() + grace * 60_000);
+}
 
 export const PRAYER_LABELS: Record<Prayer, string> = {
   FAJR: "Fajr",

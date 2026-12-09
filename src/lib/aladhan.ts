@@ -117,11 +117,20 @@ export interface PrayerDayResult {
  * otherwise one Aladhan call that is then cached. If Aladhan fails, the most recent
  * cached day stands in. Null only when nothing has ever been cached.
  */
-export async function getPrayerDay(
-  squad: SquadLocation,
-  dateKey: string,
-  fetchImpl: typeof fetch = fetch,
-): Promise<PrayerDayResult | null> {
+export function getPrayerDay(squad: SquadLocation, dateKey: string, fetchImpl: typeof fetch = fetch): Promise<PrayerDayResult | null> {
+  // Layout and page ask for the same day at once on a first load: share one lookup
+  const key = `${squad.id}:${dateKey}`;
+  let pending = inflight.get(key);
+  if (!pending) {
+    pending = loadPrayerDay(squad, dateKey, fetchImpl).finally(() => inflight.delete(key));
+    inflight.set(key, pending);
+  }
+  return pending;
+}
+
+const inflight = new Map<string, Promise<PrayerDayResult | null>>();
+
+async function loadPrayerDay(squad: SquadLocation, dateKey: string, fetchImpl: typeof fetch): Promise<PrayerDayResult | null> {
   const cached = await db.prayerDay.findUnique({ where: { squadId_date: { squadId: squad.id, date: dateKey } } });
   if (cached) return { date: dateKey, timings: cached.timings as Timings, hijri: cached.hijri as Hijri | null, source: "cache" };
 
