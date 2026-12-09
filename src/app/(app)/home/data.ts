@@ -2,6 +2,7 @@ import type { Prayer, PrayerSlot } from "@prisma/client";
 import { getPrayerDay } from "@/lib/aladhan";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { formatTime } from "@/lib/format";
 import {
   activeChallenge,
   addDays,
@@ -18,11 +19,7 @@ import { personalStreak } from "@/lib/streaks";
 
 const STREAK_LOOKBACK_DAYS = 120;
 
-/** 24-hour clock in the UK/EU/AU, 12-hour in North America. Always in the squad's timezone. */
-export function formatTime(date: Date, tz: string, country: string) {
-  const us = /united states|usa|canada/i.test(country);
-  return new Intl.DateTimeFormat(us ? "en-US" : "en-GB", { hour: "numeric", minute: "2-digit", hour12: us, timeZone: tz }).format(date);
-}
+export { formatTime };
 
 async function safeEnsure(squadId: string, dateKey: string) {
   try {
