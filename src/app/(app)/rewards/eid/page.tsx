@@ -252,7 +252,7 @@ function GiverEid({ user, loaded }: { user: CurrentUser; loaded: { squad: { id: 
               <p className="flex items-center gap-2 rounded-2xl bg-gold/10 px-3 py-2.5 text-base font-bold">
                 <PartyPopper className="size-5 shrink-0 text-gold" aria-hidden />
                 <span data-testid="giver-earned">
-                  {v.earned} of {v.eligible} earned your {KIND_LABELS[v.kind].label.toLowerCase()}
+                  {v.earned} of {v.eligible} earned your {v.kind === "EIDI" ? "Eidi" : KIND_LABELS[v.kind].label.toLowerCase()}
                 </span>
               </p>
               {v.status === "GIVEN" ? (

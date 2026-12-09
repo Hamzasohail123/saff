@@ -50,22 +50,22 @@ export default async function MePage() {
 
   return (
     <PageTransition className="space-y-5">
-      <header className="flex flex-col items-center gap-3 pt-2 text-center text-sky-ink">
+      <header className="flex items-center gap-4 pt-2 text-sky-ink">
         <AvatarReroll seed={user.avatarSeed} />
-        <div>
-          <h1 className="font-heading text-[28px] leading-tight font-extrabold">{user.name}</h1>
-          <p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-sky-ink-muted">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h1 className="font-heading text-[26px] leading-tight font-extrabold">{user.name}</h1>
+          <p className="glass inline-flex flex-wrap items-center gap-x-1.5 rounded-full px-3 py-1 text-xs font-semibold text-foreground">
             <span>{ROLE_LABELS[user.activeRole].label}</span>
             <span aria-hidden>·</span>
             <span>{AGE[user.ageBand]}</span>
             {user.masjidApproved && (
-              <span className="inline-flex items-center gap-1 font-semibold text-sky-ink">
-                <BadgeCheck className="size-4" aria-hidden />
+              <span className="inline-flex items-center gap-1 text-emerald">
+                <BadgeCheck className="size-3.5" aria-hidden />
                 masjid-approved
               </span>
             )}
           </p>
-          {squad && <p className="text-sm font-semibold text-sky-ink-muted">{squad.name}</p>}
+          {squad && <p className="truncate text-sm font-semibold text-sky-ink-muted">{squad.name}</p>}
         </div>
       </header>
 

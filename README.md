@@ -1,36 +1,130 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Saff (صف, "the row")
 
-## Getting Started
+An imam or community leader starts a squad, young people walk to the masjid together, check in with the leader's live code, and the whole squad's streak grows. Elders and local halal businesses back them with Eidi and meals, and parents share rides.
 
-First, run the development server:
+Built for the BuildGood Ramadan Buildathon 2026 (Productivity track). The metric is jama'ah prayers attended per week. The demo runs a Rajab warm-up in December, and the Ramadan 1448 Jama'ah Challenge starts on 8 Feb 2027 with taraweeh and an Eid Day on 9 Mar 2027.
+
+## What it does
+
+- **Squads.** A leader sets the masjid, a meeting point (with an "Open in Google Maps" link), the calculation method, the Asr school, iqamah offsets, and which prayers count on weekdays and weekends. Prayer times come from the [Aladhan API](https://aladhan.com/prayer-times-api), fetched on the server and cached once per squad per day.
+- **Invites.** A 6-character code, a share link and a WhatsApp button. 13–17s tick a guardian-consent box; under-13s join only through a parent's account.
+- **"I'm going".** Walk or drive, with a live count before each prayer.
+- **Check-in.** A rotating HMAC-signed QR on the leader's phone (new code every 30 s, valid from adhan to iqamah + 20 min), scanned with the normal camera. Roll call is the fallback. School/uni prayer-room check-ins are confirmed by an MSA lead.
+- **Points and streaks.** 10 per jama'ah, +5 for Fajr and Isha, 5 for school. Leaders award 2/4/6/8/10 bonus points (Quran, memorising, helping, bringing a friend, halaqah), capped each day at that day's jama'ah points. Personal and squad streaks, a crescent that fills over the 30 days.
+- **Leaderboards.** Everyone in the squad sees points and ranks. Squad vs squad shows totals only.
+- **Comeback and khidmah.** A private nudge after a drop ("11 pts to climb 1 place. Fajr in jama'ah = +15") that never names anyone. A miss leads to a private service task ("Chief Shoe Officer"), confirmed by the leader.
+- **Pledges and rewards.** Ansar (elders), Partners (halal restaurants) and parents pledge Eidi, a meal or a gift for a milestone (7/30/40 days), a squad night headcount, or Eid. The leader approves each pledge; members see "🎁 N rewards waiting". Givers only ever see the squad name and headcounts.
+- **Eid Day.** Members see what they earned and a shareable certificate (PNG). The leader ticks off hand-overs, and givers tap "Given". A thank-you wall thanks the givers and never lists youth.
+- **Saath Chalo rides.** Two parents connect by scanning each other's code in person. A parent asks for a ride for their child; only a connected parent can offer; the child's parent approves each ride. Status goes Picked up → At masjid (set automatically when the child checks in) → Dropped home. No chat, no tracking, and either parent can block.
+- **Night to Dawn design.** The sky, gradients and accent follow the current prayer. Dark by default with a light mode, reduced-motion support, installable PWA.
+
+## Run it locally
+
+Requirements: Node 20+, npm, Docker (for Postgres).
 
 ```bash
+# 1. Postgres on port 5433
+docker run -d --name saff-postgres --restart unless-stopped \
+  -e POSTGRES_USER=saff -e POSTGRES_PASSWORD=saff -e POSTGRES_DB=saff \
+  -p 5433:5432 -v saff-pgdata:/var/lib/postgresql/data postgres:16
+# (afterwards: docker start saff-postgres)
+
+# 2. Env
+cp .env.example .env
+# replace each "change-me" with: openssl rand -base64 32
+
+# 3. Install, migrate and seed the demo data
+npm install
+npm run db:reset
+
+# 4. Dev server on http://localhost:3100
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Name | What it's for |
+|---|---|
+| `DATABASE_URL` | Postgres connection string. Local: `postgresql://saff:saff@localhost:5433/saff` |
+| `SESSION_SECRET` | Signs the `saff_session` cookie (HS256 JWT) |
+| `QR_SECRET` | Signs the rotating check-in codes |
+| `RIDE_LINK_SECRET` | Signs the 5-minute parent connection codes |
+| `APP_URL` | Base URL encoded in QR codes, e.g. `http://localhost:3100` |
+| `DEMO_MODE` | `true` shows the one-tap demo role switcher on the login page |
+| `DEMO_PASSWORD` | Password of every seeded demo account (default `saff-demo-2026`) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Moving to Neon
 
-## Learn More
+The schema uses `url = env("DATABASE_URL")`, so moving to Neon means changing `DATABASE_URL` to the Neon connection string and running `npx prisma migrate deploy` once. No code changes.
 
-To learn more about Next.js, take a look at the following resources:
+## Demo accounts (judges)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open `/login` and tap one of the five demo buttons, or log in with these (password `saff-demo-2026`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Role | Login | Who |
+|---|---|---|
+| Leader | `leader@demo.saff.app` | Ustadh Bilal, runs East London Fajr Squad (masjid-approved) |
+| Member | `member@demo.saff.app` | Yusuf, 16. Missed his last prayer, so he has a comeback card and a khidmah to pick |
+| Parent | `parent@demo.saff.app` | Tariq, father of Yusuf and Omar. Also an Ansar |
+| Ansar | `ansar@demo.saff.app` | Uncle Rashid, pledges Eidi |
+| Partner | `partner@demo.saff.app` | Al-Noor Grill, Whitechapel, sponsors suhoor |
+| Judge | `judge@demo.saff.app` | Leader + Member roles in one account |
 
-## Deploy on Vercel
+Other seeded logins: `faisal@demo.saff.app` (parent connected to Tariq, drives Omar), `imran@demo.saff.app` (parent not yet connected), `omar.k` (Omar, 12, added by his father), `sulaiman@demo.saff.app` and `kareem@demo.saff.app` (leaders of the two other squads).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A 2-minute loop:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Leader** → Check-in → turn on **Demo: open window now**. The live QR appears.
+2. **Member** → Home → I'm going → Check-in → **Demo: scan the leader's code** → celebration. Squad → Leaderboard shows the points and his private comeback card. Home → pick a khidmah → Done it.
+3. **Ansar** or **Partner** → Rewards → Make a pledge → the squad (code `ELFAJR`).
+4. **Leader** → Home → Approvals → confirm the khidmah, approve the pledge, award a bonus.
+5. **Member** → Rewards (the chest count went up) → Eid Day → **Demo: Preview Eid Day** → certificate → Share.
+6. **Parent** → Home → Saath Chalo → ask a ride for Omar; log in as Faisal to offer it; back as Tariq to approve.
+
+Demo-only switches appear only on demo squads and demo accounts, and the server re-checks that before acting. Everything on a demo account carries a gold "Demo data" banner.
+
+## Commands
+
+| Purpose | Command |
+|---|---|
+| Dev server (port 3100) | `npm run dev` |
+| Lint | `npm run lint` (`eslint .`) |
+| Typecheck | `npm run typecheck` |
+| Unit tests (Vitest) | `npm test` |
+| Build | `npm run build` |
+| All of the above | `npm run check` |
+| E2E (Playwright, starts the dev server) | `npm run test:e2e` |
+| Screenshots at 390×844, dark and light | `npm run screenshots` → `artifacts/screenshots/` |
+| Reset and seed the database | `npm run db:reset` (seed only: `npm run db:seed`) |
+| Lighthouse on `/login` and `/home` | `npm run build && node scripts/lighthouse.mjs` → `artifacts/lh-*.json` |
+| Regenerate PWA icons / certificate mark | `npm run icons` / `node scripts/generate-cert-mark.mjs` |
+
+## Tech and tools
+
+- **Next.js 16.5** (App Router, Server Actions and Route Handlers, Turbopack, Cache Components), **React 19**, **TypeScript** (strict). One app for frontend and backend.
+- **PostgreSQL** with **Prisma 6**. Local Docker now, Neon later.
+- **Tailwind CSS v4**, **shadcn/ui** on Base UI, **Framer Motion**, **lucide-react**, **sonner**, **next-themes**.
+- Auth: **bcryptjs** password hashes and a **jose** HS256 session cookie (httpOnly, SameSite=Lax), route protection in `src/proxy.ts`.
+- **qrcode** for QR images and Node `crypto` HMAC for check-in and parent-link tokens.
+- **Aladhan API** for prayer times, **date-fns** + **@date-fns/tz** for time zones.
+- **DiceBear** "notionists" avatars, served as cached SVGs from `/avatar/<seed>.svg`. No photo uploads.
+- **next/og** (Satori) for the Eid certificate PNG, with fonts in `assets/fonts` (Amiri, Plus Jakarta Sans and Inter, all under the SIL Open Font License). The Arabic "صف" mark is pre-rendered with **sharp**, because Satori can't shape Arabic.
+- **Vitest** for rules (QR tokens, windows, points, caps, streaks, leaderboards, comeback text, rewards, ride states, link tokens) and **Playwright** for end-to-end flows and screenshots.
+- AI coding tools: built with Kiro (AI agent) doing the planning, implementation, tests and screenshot reviews.
+
+## Safety and fiqh rules (enforced in code)
+
+- **No gambling (maysir).** Forfeits are a fixed list of khidmah tasks. No forfeit, pledge or reward moves money, food or treats between members.
+- **No shaming (Qur'an 49:11).** Misses, forfeits and excuses are only ever loaded for the member themself or their leader. Squad views, leaderboards and squad vs squad never show them.
+- **Rewards come from third parties** (leader, Ansar, Partner, family) and are tied to milestones, not paid per prayer. No payments in the app.
+- **Givers see squad names and headcounts only**, never youth names. The thank-you wall names givers and never lists or ranks youth; pledges set aside for one child stay off it.
+- **No messaging** between adults and minors, or anyone. Rides say "coordinate in person".
+- **No location data.** Only the masjid's coordinates are stored; the app never calls the geolocation API.
+- **Children's privacy.** Under-13s exist only as accounts created by a parent (COPPA). 13–17s record guardian consent (UK/EU GDPR). Avatars are generated, never photos.
+- **Leaders carry a "masjid-approved" badge** field, standing in for DBS (UK) or background checks (US).
+- **Rides** need an in-person, two-way QR connection between parents, the child's parent approves each ride, and either parent can block the other.
+- Certificates can only be fetched by the member, their guardian or their squad leader; anyone else gets a 404.
+
+### Scholar review before any public launch
+
+The hadith wording shown in the app (check-in, leaderboard and thank-you wall lines in `src/lib/niyyah.ts` and `src/app/(app)/wall/page.tsx`), the khidmah list (`src/lib/forfeits.ts`), and any prizes for adult members must be reviewed by a qualified scholar before public launch.

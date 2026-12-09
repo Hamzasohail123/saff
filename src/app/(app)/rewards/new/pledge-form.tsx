@@ -153,7 +153,7 @@ export function PledgeForm({
                   <span className="min-w-0 flex-1">
                     <span className="block leading-snug font-semibold">{s.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {s.masjidName} · {s.city} · {s.members} in the row
+                      {s.members} in the row · {s.masjidName}, {s.city}
                     </span>
                   </span>
                   {on && <Check className="size-5 shrink-0 text-emerald" strokeWidth={3} aria-hidden />}
