@@ -17,6 +17,21 @@ export async function demoLogin(page: Page, role: "Leader" | "Member" | "Parent"
   await page.goto("/login");
   await page.getByRole("button", { name: `Enter as ${role}` }).click();
   await page.waitForURL("**/home");
+  await settle(page);
+}
+
+/**
+ * Navigate and wait until React has swapped every streamed Suspense segment in.
+ * Until then a hidden `<div id="S:n">` copy can sit next to the visible one,
+ * which trips Playwright's strict mode on test ids.
+ */
+export async function gotoSettled(page: Page, path: string) {
+  await page.goto(path);
+  await settle(page);
+}
+
+export async function settle(page: Page) {
+  await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'));
 }
 
 export async function formLogin(page: Page, identifier: string, password: string, next?: string) {

@@ -144,7 +144,7 @@ function BonusSheet({ member, cap, onDone }: { member: BonusMember; cap: number;
                     onClick={() => setCategory(c)}
                     whileTap={reduce ? undefined : { scale: 0.96 }}
                     className={cn(
-                      "flex min-h-18 flex-col items-start gap-1 rounded-2xl border p-3 text-left text-sm font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "flex min-h-14 items-center gap-2 rounded-2xl border px-3 py-2 text-left text-sm leading-tight font-semibold outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
                       on ? "border-emerald bg-emerald/12 text-foreground" : "border-input bg-background/60",
                     )}
                   >

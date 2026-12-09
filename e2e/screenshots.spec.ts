@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signToken } from "../src/lib/qr-token";
 import { applyTheme, demoLogin, shoot, THEMES } from "./helpers";
 
 // Visual proof per screen at 390x844, dark + light. Later FEATs append screens here.
@@ -97,5 +98,79 @@ test.describe("squads, invites and home", () => {
     await shoot(page, "join-public", "/join/ELFAJR");
     await demoLogin(page, "Ansar");
     await shoot(page, "join-adult", "/join/ELFAJR");
+  });
+});
+
+test.describe("check-in, squad and leader dashboard", () => {
+  const started = new Date();
+  let db: import("@prisma/client").PrismaClient;
+  let slotId = "";
+
+  test.beforeAll(async () => {
+    try {
+      process.loadEnvFile?.(".env");
+    } catch {
+      // env provided
+    }
+    const { PrismaClient } = await import("@prisma/client");
+    db = new PrismaClient();
+  });
+
+  test.afterAll(async () => {
+    const s = await db.squad.findUniqueOrThrow({ where: { inviteCode: "ELFAJR" } });
+    await db.checkIn.deleteMany({ where: { createdAt: { gte: started }, slot: { squadId: s.id } } });
+    await db.prayerSlot.updateMany({ where: { squadId: s.id }, data: { demoOpenUntil: null } });
+    await db.$disconnect();
+  });
+
+  test("/checkin as leader, roll call and dashboard", async ({ page }) => {
+    await demoLogin(page, "Leader");
+    await page.goto("/checkin");
+    const sw = page.getByRole("switch", { name: "Demo: open window now" });
+    if ((await sw.getAttribute("aria-checked")) !== "true") await sw.click();
+    await expect(page.getByTestId("live-qr")).toBeVisible();
+    const s = await db.squad.findUniqueOrThrow({ where: { inviteCode: "ELFAJR" } });
+    slotId = (await (await page.request.get(`/api/squads/${s.id}/qr`)).json()).slotId;
+    await shoot(page, "checkin-leader", "/checkin", { scrollSteps: 1 });
+    await shoot(page, "checkin-rollcall", "/checkin?tab=rollcall", { scrollSteps: 1 });
+    await shoot(page, "squad-leader", "/squad/leader", { scrollSteps: 2 });
+    for (const theme of THEMES) {
+      await applyTheme(page, theme);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto("/squad/leader");
+      await page.waitForFunction((t) => document.documentElement.classList.contains(t), theme);
+      await page.getByRole("list", { name: "Award a bonus" }).getByRole("button", { name: /Yusuf Khan/ }).click();
+      await page.getByRole("radio", { name: /Quran in the masjid/ }).click();
+      await page.getByRole("radio", { name: "+4" }).click();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `artifacts/screenshots/bonus-sheet-${theme}.png` });
+    }
+  });
+
+  test("/checkin as member, /c success and expired, school", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "checkin-member", "/checkin", { scrollSteps: 1 });
+    const yusuf = await db.user.findUniqueOrThrow({ where: { email: "member@demo.saff.app" } });
+    for (const theme of THEMES) {
+      await db.checkIn.deleteMany({ where: { slotId, userId: yusuf.id } });
+      await applyTheme(page, theme);
+      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+      await page.goto(`/c?t=${encodeURIComponent(signToken(slotId, Date.now()))}`);
+      await expect(page.getByTestId("checkin-success")).toBeVisible();
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: `artifacts/screenshots/c-success-${theme}.png` });
+      await page.evaluate(() => window.scrollTo(0, window.innerHeight * 0.9));
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: `artifacts/screenshots/c-success-1-${theme}.png` });
+    }
+    await shoot(page, "c-expired", `/c?t=${encodeURIComponent(signToken(slotId, Date.now() - 90_000))}`);
+    await shoot(page, "checkin-school", "/checkin/school");
+  });
+
+  test("/squad tabs as member", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "squad-saff", "/squad?tab=saff");
+    await shoot(page, "squad-leaderboard", "/squad?tab=leaderboard", { scrollSteps: 2 });
+    await shoot(page, "squad-versus", "/squad?tab=versus");
   });
 });

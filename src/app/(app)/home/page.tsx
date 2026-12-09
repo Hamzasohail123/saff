@@ -35,6 +35,7 @@ import { getMySquad, type MySquad } from "@/lib/squads";
 import { cn } from "@/lib/utils";
 import { logout } from "@/server/actions/auth";
 import { loadSquadHome } from "./data";
+import { ForfeitCard } from "./forfeit-card";
 import { GoingButton } from "./going-button";
 
 export const metadata: Metadata = { title: "Home" };
@@ -170,6 +171,8 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
       )}
 
       {isLeader && <LeaderTools approvals={home.approvals ?? 0} />}
+
+      {home.forfeit && <ForfeitCard data={home.forfeit} />}
 
       <div className="grid grid-cols-2 gap-3">
         <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">

@@ -119,7 +119,7 @@ function Failure({ result }: { result: Extract<CheckInResult, { ok: false }> }) 
         >
           {ICONS[result.reason]}
         </div>
-        <h1 role="alert" className="font-heading text-xl font-bold">
+        <h1 role="alert" className="font-heading text-xl font-bold text-balance">
           {result.title}
         </h1>
         <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{result.body}</p>

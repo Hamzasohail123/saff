@@ -13,9 +13,14 @@ import {
   PRAYER_LABELS,
   slotClosesAt,
   upcomingChallenge,
+  weekdayOf,
 } from "@/lib/schedule";
+import { memberMisses } from "@/lib/squad-stats";
 import type { MySquad } from "@/lib/squads";
 import { personalStreak } from "@/lib/streaks";
+import type { ForfeitCardData } from "./forfeit-card";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const STREAK_LOOKBACK_DAYS = 120;
 
@@ -128,6 +133,30 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
 
   const hijri = prayerDay?.hijri && next?.day === "today" ? prayerDay.hijri : null;
 
+  // Private khidmah card: computed only for the member themself (D16)
+  let forfeit: ForfeitCardData | null = null;
+  if (!squad.membership.isLeader) {
+    const misses = await memberMisses(squad, user.id, now, 3);
+    const when = (date: string) =>
+      date === today ? "today's" : date === addDays(today, -1) ? "yesterday's" : `${WEEKDAYS[weekdayOf(date)]}'s`;
+    const leaderName = squad.leader.name.split(" ").find((p) => !/^(ustadh|imam|br\.?|brother|shaykh|sheikh|uncle)$/i.test(p)) ?? "your leader";
+    const active = misses.find((m) => m.forfeit && m.forfeit.status !== "CONFIRMED");
+    const open = misses.find((m) => m.missed && !m.forfeit);
+    if (active?.forfeit) {
+      forfeit = {
+        kind: "active",
+        forfeitId: active.forfeit.id,
+        task: active.forfeit.task,
+        status: active.forfeit.status as "PICKED" | "DONE_BY_MEMBER",
+        prayer: active.label,
+        when: when(active.slot.date),
+        leader: leaderName,
+      };
+    } else if (open) {
+      forfeit = { kind: "pick", slotId: open.slot.id, prayer: open.label, when: when(open.slot.date) };
+    }
+  }
+
   return {
     today,
     next,
@@ -139,5 +168,6 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
     challengeCard,
     hijri,
     approvals,
+    forfeit,
   };
 }

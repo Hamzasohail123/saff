@@ -178,7 +178,7 @@ const SQUADS: SquadSpec[] = [
     inviteCode: "ELFAJR",
     leader: "bilal",
     members: [
-      { key: "yusuf", rate: 0.9 },
+      { key: "yusuf", rate: 0.72 },
       { key: "ibrahim", rate: 0.88 },
       { key: "zayd", rate: 0.74 },
       { key: "musa", rate: 0.6 },
@@ -289,6 +289,18 @@ async function main() {
     ...["DHUHR", "ASR"].map((p) => `yusuf:${addDays(elToday, -1)}:${p}`),
   ]);
   const excused = new Set([`zayd:${addDays(elToday, -5)}`]);
+
+  // Yusuf also missed the most recent prayer whose window has closed, whatever the time
+  // of day, so the judge sees his private comeback card and khidmah choice straight away
+  const elSpec = SQUADS.find((s) => s.key === "elfs")!;
+  for (const date of [elToday, addDays(elToday, -1)]) {
+    const scheduled = [0, 6].includes(weekday(date)) ? elSpec.weekendPrayers : elSpec.weekdayPrayers;
+    const closed = scheduled.filter((p) => minutes(at(date, elSpec.clock[p]!, elSpec.timezone), OFFSETS[p as keyof typeof OFFSETS] + 20) < now);
+    if (closed.length) {
+      forcedMiss.add(`yusuf:${date}:${closed[closed.length - 1]}`);
+      break;
+    }
+  }
 
   for (const spec of SQUADS) {
     const today = todayKey(spec.timezone);

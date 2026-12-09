@@ -83,18 +83,23 @@ export default async function LeaderDashboardPage() {
       </div>
 
       <section className="space-y-3" aria-labelledby="approvals">
-        <SectionTitle id="approvals" count={approvals}>
-          Approvals
-        </SectionTitle>
         {approvals === 0 ? (
-          <GlassCard className="text-sm text-muted-foreground">All clear. Nothing waiting on you.</GlassCard>
+          <GlassCard className="space-y-1">
+            <SectionTitle id="approvals">Approvals</SectionTitle>
+            <p className="text-sm text-muted-foreground">All clear. Nothing waiting on you.</p>
+          </GlassCard>
         ) : (
-          <GlassCard className="space-y-2 p-3" data-testid="approvals">
+          <GlassCard className="space-y-3 p-3" data-testid="approvals">
+            <div className="px-2 pt-1">
+              <SectionTitle id="approvals" count={approvals}>
+                Approvals
+              </SectionTitle>
+            </div>
             <ul className="space-y-2">
               {forfeits.map((f) => (
-                <li key={f.id} className="flex items-center gap-3 rounded-2xl bg-background/50 px-3 py-2.5">
+                <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-background/50 px-3 py-2.5">
                   <Avatar seed={f.user.avatarSeed} name="" size="sm" />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-52">
                     <span className="block truncate font-semibold">
                       {forfeitByTitle(f.task)?.emoji ?? "🤲"} {f.task}
                     </span>
@@ -102,30 +107,34 @@ export default async function LeaderDashboardPage() {
                       {f.user.name} · khidmah for {DAY[weekdayOf(f.slot.date)]} {PRAYER_LABELS[f.slot.prayer]}
                     </span>
                   </span>
-                  <ConfirmForfeitButton forfeitId={f.id} name={f.user.name} />
+                  <div className="ml-auto">
+                    <ConfirmForfeitButton forfeitId={f.id} name={f.user.name} />
+                  </div>
                 </li>
               ))}
               {school.map((r) => (
-                <li key={r.id} className="flex items-center gap-3 rounded-2xl bg-background/50 px-3 py-2.5">
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-background/50 px-3 py-2.5">
                   <Avatar seed={r.user.avatarSeed} name="" size="sm" />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-52">
                     <span className="flex items-center gap-1.5 truncate font-semibold">
                       <GraduationCap className="size-4 shrink-0 text-emerald" aria-hidden />
                       {PRAYER_LABELS[r.prayer]} at school
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">{r.user.name} · +5 if you confirm</span>
                   </span>
-                  <DecideButtons requestId={r.id} name={r.user.name} />
+                  <div className="ml-auto">
+                    <DecideButtons requestId={r.id} name={r.user.name} />
+                  </div>
                 </li>
               ))}
               {pledges.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-background/50 px-3 py-2.5">
+                <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-background/50 px-3 py-2.5">
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold" aria-hidden>
                     <Gift className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{p.description}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block text-xs text-muted-foreground">
                       Pledge from {p.giver.businessName ?? p.giver.name} · review opens with Rewards
                     </span>
                   </span>
@@ -137,12 +146,14 @@ export default async function LeaderDashboardPage() {
       </section>
 
       <section className="space-y-3" aria-labelledby="bonus">
-        <SectionTitle id="bonus" icon={<Sparkles className="size-4 text-gold" aria-hidden />}>
-          Award a bonus
-        </SectionTitle>
-        <p className="px-1 text-sm text-sky-ink-muted">
-          Quran, helping out, a friend brought along. Up to {cap} bonus pts each today, so jama&apos;ah stays the main thing.
-        </p>
+        <div className="space-y-1 px-1">
+          <SectionTitle id="bonus" icon={<Sparkles className="size-4 text-gold" aria-hidden />}>
+            Award a bonus
+          </SectionTitle>
+          <p className="text-sm text-muted-foreground">
+            Quran, helping out, a friend brought along. Up to {cap} bonus pts each today, so jama&apos;ah stays the main thing.
+          </p>
+        </div>
         <BonusRoster
           cap={cap}
           members={members.map((m) => ({
@@ -160,7 +171,7 @@ export default async function LeaderDashboardPage() {
 
 function SectionTitle({ id, children, count, icon }: { id: string; children: ReactNode; count?: number; icon?: ReactNode }) {
   return (
-    <h2 id={id} className="flex items-center gap-2 px-1 font-heading text-lg font-bold text-sky-ink">
+    <h2 id={id} className="flex items-center gap-2 font-heading text-lg font-bold">
       {icon}
       {children}
       {count ? (

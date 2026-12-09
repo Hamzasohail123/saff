@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
-import { E2E_DOMAIN } from "./helpers";
+import { E2E_DOMAIN, settle } from "./helpers";
 
 try {
   process.loadEnvFile?.(".env");
@@ -111,8 +111,10 @@ test.describe.serial("leader creates a squad", () => {
     await page.getByLabel("Password").fill("good-password-1");
     await page.getByRole("button", { name: "Log in" }).click();
     await page.waitForURL("**/home");
+    await settle(page);
     await expect(page.getByTestId("next-prayer")).toBeVisible();
     await page.reload();
+    await settle(page);
     await expect(page.getByTestId("next-prayer")).toBeVisible();
     const after = await db.prayerDay.findMany({ where: { squadId: squad.id, date: today } });
     expect(after).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { signToken } from "../src/lib/qr-token";
-import { DEMO_PASSWORD, demoLogin, formLogin } from "./helpers";
+import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled } from "./helpers";
 
 try {
   process.loadEnvFile?.(".env");
@@ -42,7 +42,7 @@ test.afterAll(async () => {
 test.describe.serial("QR check-in", () => {
   test("leader opens the demo window and sees a live rotating code", async ({ page }) => {
     await demoLogin(page, "Leader");
-    await page.goto("/checkin");
+    await gotoSettled(page, "/checkin");
     await expect(page.getByRole("heading", { name: "Check-in", level: 1 })).toBeVisible();
     const sw = page.getByRole("switch", { name: "Demo: open window now" });
     if ((await sw.getAttribute("aria-checked")) !== "true") await sw.click();
@@ -64,7 +64,7 @@ test.describe.serial("QR check-in", () => {
     const token = await freshToken(leader.page);
 
     await demoLogin(page, "Member");
-    await page.goto(`/c?t=${encodeURIComponent(token)}`);
+    await gotoSettled(page, `/c?t=${encodeURIComponent(token)}`);
     const success = page.getByTestId("checkin-success");
     await expect(success).toBeVisible();
     await expect(success.getByRole("status").first()).toHaveText(/^\+1[05] · (Fajr|Dhuhr|Asr|Maghrib|Isha|Taraweeh) in jama'ah 🌙/);
@@ -77,12 +77,12 @@ test.describe.serial("QR check-in", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].method).toBe("QR");
 
-    await page.goto(`/c?t=${encodeURIComponent(token)}`);
+    await gotoSettled(page, `/c?t=${encodeURIComponent(token)}`);
     await expect(page.getByTestId("checkin-success")).toContainText("Already in the row");
     expect(await db.checkIn.count({ where: { slotId, userId: yusuf.id } })).toBe(1);
 
     // The leader's live list shows him on the next refresh
-    await leader.page.goto("/checkin");
+    await gotoSettled(leader.page, "/checkin");
     await expect(leader.page.getByTestId("live-list")).toContainText("Yusuf Khan");
     await leader.ctx.close();
   });
@@ -97,7 +97,7 @@ test.describe.serial("QR check-in", () => {
     const forged = `${id}.${step}.${(sig[0] === "A" ? "B" : "A") + sig.slice(1)}`;
     await formLogin(page, "ibrahim@demo.saff.app", DEMO_PASSWORD);
     await page.waitForURL("**/home");
-    await page.goto(`/c?t=${encodeURIComponent(forged)}`);
+    await gotoSettled(page, `/c?t=${encodeURIComponent(forged)}`);
     await expect(page.getByTestId("checkin-failure")).toHaveAttribute("data-reason", "forged");
     await expect(page.getByTestId("checkin-failure").getByRole("alert")).toHaveText("That code isn't from your leader");
     const ibrahim = await db.user.findUniqueOrThrow({ where: { email: "ibrahim@demo.saff.app" } });
@@ -109,7 +109,7 @@ test.describe.serial("QR check-in", () => {
     const old = signToken(slotId, Date.now() - 90_000);
     await formLogin(page, "ibrahim@demo.saff.app", DEMO_PASSWORD);
     await page.waitForURL("**/home");
-    await page.goto(`/c?t=${encodeURIComponent(old)}`);
+    await gotoSettled(page, `/c?t=${encodeURIComponent(old)}`);
     await expect(page.getByTestId("checkin-failure")).toHaveAttribute("data-reason", "expired");
     await expect(page.getByTestId("checkin-failure").getByRole("alert")).toHaveText("Code expired. Ask for a fresh one");
     const ibrahim = await db.user.findUniqueOrThrow({ where: { email: "ibrahim@demo.saff.app" } });
@@ -118,7 +118,7 @@ test.describe.serial("QR check-in", () => {
 
   test("roll call marks a member present and the leader can take him off again", async ({ page }) => {
     await demoLogin(page, "Leader");
-    await page.goto("/checkin?tab=rollcall");
+    await gotoSettled(page, "/checkin?tab=rollcall");
     const list = page.getByRole("list", { name: "Roll call" });
     await list.getByRole("checkbox", { name: /Ibrahim Rahman/ }).click();
     await page.getByRole("button", { name: "Mark 1 present" }).click();
@@ -132,10 +132,37 @@ test.describe.serial("QR check-in", () => {
     await expect(page.getByTestId("live-list")).not.toContainText("Ibrahim Rahman");
   });
 
+  test("school prayer room: member requests, the MSA lead confirms for 5 points", async ({ page, browser }) => {
+    // Yusuf asks for Asr at school
+    await demoLogin(page, "Member");
+    await gotoSettled(page, "/checkin/school");
+    await page.getByRole("button", { name: /^Asr/ }).click();
+    await expect(page.getByText("Sent. Your MSA lead confirms Asr today")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Asr/ })).toBeDisabled();
+    await expect(page.getByTestId("msa-queue")).toHaveCount(0);
+
+    // Adam is the MSA lead: he sees Yusuf's and Hamza's (seeded) requests
+    const adam = await mobile(browser);
+    await formLogin(adam.page, "adam@demo.saff.app", DEMO_PASSWORD);
+    await adam.page.waitForURL("**/home");
+    await gotoSettled(adam.page, "/checkin/school");
+    const queue = adam.page.getByTestId("msa-queue");
+    await expect(queue).toContainText("Hamza Siddiqui");
+    await queue.getByRole("button", { name: "Confirm Yusuf Khan" }).click();
+    await expect(adam.page.getByText("Confirmed: +5 to Yusuf for Asr at school")).toBeVisible();
+    await adam.ctx.close();
+
+    const yusuf = await db.user.findUniqueOrThrow({ where: { email: "member@demo.saff.app" } });
+    await expect
+      .poll(async () => (await db.checkIn.findFirst({ where: { userId: yusuf.id, method: "SCHOOL", createdAt: { gte: started } } }))?.points)
+      .toBe(5);
+    await db.schoolCheckInRequest.deleteMany({ where: { userId: yusuf.id } });
+  });
+
   test("demo scan button checks a member in on one phone", async ({ page }) => {
     await formLogin(page, "zayd@demo.saff.app", DEMO_PASSWORD);
     await page.waitForURL("**/home");
-    await page.goto("/checkin");
+    await gotoSettled(page, "/checkin");
     await page.getByRole("button", { name: "Demo: scan the leader's code" }).click();
     await page.waitForURL("**/c?t=*");
     await expect(page.getByTestId("checkin-success")).toBeVisible();

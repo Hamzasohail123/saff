@@ -71,7 +71,7 @@ export function Celebration({ open, points, prayer, headline, subline, onClose, 
         className="glass relative flex flex-col items-center gap-2 rounded-[28px] px-7 py-6 text-center shadow-[0_0_0_1px_rgb(250_204_21/0.35),0_20px_60px_-10px_rgb(250_204_21/0.45)]"
       >
         <Crescent size={40} color="#FACC15" />
-        <p className="font-heading text-2xl font-extrabold text-foreground">{text}</p>
+        <p className={cn("font-heading font-extrabold text-balance text-foreground", inline ? "text-xl" : "text-2xl")}>{text}</p>
         {subline && <p className="text-sm text-muted-foreground">{subline}</p>}
       </motion.div>
     </div>

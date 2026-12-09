@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
-import { DEMO_PASSWORD, demoLogin, E2E_DOMAIN, formLogin } from "./helpers";
+import { DEMO_PASSWORD, demoLogin, E2E_DOMAIN, formLogin, gotoSettled } from "./helpers";
 
 try {
   process.loadEnvFile?.(".env");
@@ -136,7 +136,7 @@ test.describe("parent adds a child", () => {
   test("child account joins with guardian consent and logs in by username", async ({ page }) => {
     const username = `e2e.kid${stamp}`;
     await demoLogin(page, "Parent");
-    await page.goto("/me/children");
+    await gotoSettled(page, "/me/children");
     await expect(page.getByRole("heading", { name: "Your children" })).toBeVisible();
     // Tariq's seeded children are listed
     await expect(page.getByText("Omar Khan", { exact: true })).toBeVisible();

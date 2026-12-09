@@ -166,7 +166,7 @@ async function LeaderCheckIn({ user, tab }: { user: CurrentUser; tab?: string })
             ),
             content: (
               <div className="space-y-3">
-                <p className="px-1 text-sm text-muted-foreground">
+                <p className="glass rounded-2xl px-4 py-2.5 text-sm text-muted-foreground">
                   {current.open || current.started
                     ? `No phone? Tick who's standing in the row for ${label}.`
                     : `Roll call opens at ${label} adhan.`}
