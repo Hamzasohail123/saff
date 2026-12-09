@@ -2,27 +2,77 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* next-themes adds .dark / .light to <html>. Dark is the default. */
 @custom-variant dark (&:is(.dark *));
+@custom-variant light (&:is(.light *));
 
+/* ------------------------------------------------------------------ */
+/* Night to Dawn: static tokens (SAFF_PLAN section 5)                   */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-midnight: #0b1120;
+  --color-emerald-deep: #059669;
+  --color-gold-fill: #facc15;
+
+  --animate-shake: shake 4s ease-in-out infinite;
+  --animate-glow: glow 2.4s ease-in-out infinite;
+  --animate-twinkle: twinkle 3.2s ease-in-out infinite;
+  --animate-rise: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-flicker: flicker 1.6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.8s linear infinite;
+
+  /* Gift box: a short wiggle, then rest, every 4 s */
+  @keyframes shake {
+    0%, 16%, 100% { transform: rotate(0deg); }
+    2% { transform: rotate(-9deg) scale(1.04); }
+    5% { transform: rotate(8deg) scale(1.04); }
+    8% { transform: rotate(-6deg); }
+    11% { transform: rotate(4deg); }
+    14% { transform: rotate(-2deg); }
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.55), 0 10px 30px -6px rgb(16 185 129 / 0.6); }
+    50% { box-shadow: 0 0 0 10px rgb(16 185 129 / 0), 0 10px 40px -4px rgb(16 185 129 / 0.85); }
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 0.35; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes flicker {
+    0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+    25% { transform: scale(0.94, 1.06) rotate(-2deg); opacity: 0.92; }
+    50% { transform: scale(1.04, 0.97) rotate(1.5deg); opacity: 1; }
+    75% { transform: scale(0.97, 1.04) rotate(-1deg); opacity: 0.95; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+}
+
+/* Theme-dependent tokens, mapped to utilities (bg-surface, text-emerald, ...) */
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-amiri), "Noto Naskh Arabic", serif;
+
+  --color-surface: var(--surface);
+  --color-glass: var(--glass);
+  --color-emerald: var(--emerald);
+  --color-gold: var(--gold);
+  --color-sky-from: var(--sky-from);
+  --color-sky-via: var(--sky-via);
+  --color-sky-to: var(--sky-to);
+  --color-sky-accent: var(--sky-accent);
+  --color-sky-ink: var(--sky-ink);
+  --color-sky-ink-muted: var(--sky-ink-muted);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,6 +89,7 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -48,83 +99,226 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Dark (default): base palette */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #0b1120;
+  --foreground: #f8fafc;
+  --surface: #111a2e;
+  --glass: rgba(255, 255, 255, 0.06);
+  /* Backing tint under the glass so text stays AA over bright skies */
+  --glass-base: rgba(11, 17, 32, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.55);
+  --emerald: #10b981;
+  --gold: #facc15;
+
+  --card: #111a2e;
+  --card-foreground: #f8fafc;
+  --popover: #111a2e;
+  --popover-foreground: #f8fafc;
+  --primary: #10b981;
+  --primary-foreground: #0b1120;
+  --secondary: #1a2540;
+  --secondary-foreground: #f8fafc;
+  --muted: #1a2540;
+  --muted-foreground: #94a3b8;
+  --accent: #1a2540;
+  --accent-foreground: #f8fafc;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #10b981;
+  --radius: 1rem;
+
+  color-scheme: dark;
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/* Light mode overrides, all text pairs pass WCAG AA */
+:root:not(.dark) {
+  --background: #f8fafc;
+  --foreground: #0b1120;
+  --surface: #ffffff;
+  --glass: rgba(15, 23, 42, 0.05);
+  --glass-base: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 10px 34px -14px rgba(15, 23, 42, 0.28);
+  --emerald: #047857;
+  --gold: #a16207;
+
+  --card: #ffffff;
+  --card-foreground: #0b1120;
+  --popover: #ffffff;
+  --popover-foreground: #0b1120;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #e9eef5;
+  --secondary-foreground: #0b1120;
+  --muted: #e9eef5;
+  --muted-foreground: #475569;
+  --accent: #e9eef5;
+  --accent-foreground: #0b1120;
+  --destructive: #b91c1c;
+  --border: rgba(15, 23, 42, 0.1);
+  --input: rgba(15, 23, 42, 0.16);
+  --ring: #047857;
+
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------ */
+/* Prayer moods: the sky follows the current prayer                    */
+/* Gradients and accents exactly as SAFF_PLAN section 5.               */
+/* Text on the sky uses --sky-ink, chosen per mood for AA contrast.    */
+/* ------------------------------------------------------------------ */
+body,
+body[data-prayer="isha"] {
+  --sky-from: #020617;
+  --sky-via: #0f172a;
+  --sky-to: #1e3a8a;
+  --sky-accent: #facc15;
+  --sky-ink: #f8fafc;
+  --sky-ink-muted: #cbd5e1;
+  --stars-opacity: 1;
+  /* Midnight overlay (0..1). Dark mode dims bright skies just enough for white ink to pass AA */
+  --sky-scrim: 0;
+}
+body[data-prayer="fajr"] {
+  --sky-from: #1e1b4b;
+  --sky-via: #6d28d9;
+  --sky-to: #f0abfc;
+  --sky-accent: #f9a8d4;
+  --stars-opacity: 0.35;
+  --sky-scrim: 0.12;
+}
+body[data-prayer="dhuhr"] {
+  --sky-from: #0ea5e9;
+  --sky-via: #38bdf8;
+  --sky-to: #e0f2fe;
+  --sky-accent: #fde047;
+  --stars-opacity: 0;
+  --sky-scrim: 0.5;
+}
+body[data-prayer="asr"] {
+  --sky-from: #f59e0b;
+  --sky-via: #fbbf24;
+  --sky-to: #fef3c7;
+  --sky-accent: #b45309;
+  --stars-opacity: 0;
+  --sky-scrim: 0.55;
+}
+body[data-prayer="maghrib"] {
+  --sky-from: #7c2d12;
+  --sky-via: #ea580c;
+  --sky-to: #fdba74;
+  --sky-accent: #fde68a;
+  --stars-opacity: 0.15;
+  --sky-scrim: 0.15;
+}
+/* Dimmed Asr turns the brown accent muddy; use lantern gold on dark */
+.dark body[data-prayer="asr"] {
+  --sky-accent: #fde68a;
+}
+/* Light mode shows every sky unscrimmed */
+:root:not(.dark) body {
+  --sky-scrim: 0;
+}
+/* The bright daytime skies need dark ink in light mode */
+:root:not(.dark) body[data-prayer="dhuhr"],
+:root:not(.dark) body[data-prayer="asr"] {
+  --sky-ink: #0b1120;
+  --sky-ink-muted: #1e293b;
+}
+
+@utility bg-sky {
+  background-image:
+    linear-gradient(rgb(11 17 32 / var(--sky-scrim)), rgb(11 17 32 / var(--sky-scrim))),
+    linear-gradient(
+      180deg,
+      var(--sky-from) 0%,
+      var(--sky-via) 38%,
+      var(--sky-to) 62%,
+      var(--background) 88%
+    );
+}
+
+/* Star field for Isha (fainter at Fajr/Maghrib, hidden in daylight) */
+@utility sky-stars {
+  opacity: var(--stars-opacity);
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 14%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 32%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 41% 9%, #fef9c3 50%, transparent 51%),
+    radial-gradient(1px 1px at 55% 24%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 68% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 79% 36%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 88% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 8% 44%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 35% 52%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 62% 46%, #fef9c3 50%, transparent 51%),
+    radial-gradient(1px 1px at 94% 52%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 20% 62%, #fff 50%, transparent 51%);
+  transition: opacity 1.2s ease;
+}
+
+/* Frosted glass card: spec glass tint, blur and a 1px border */
+@utility glass {
+  background-color: var(--glass-base);
+  background-image: linear-gradient(var(--glass), var(--glass));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
+
+@utility skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    color-mix(in oklab, var(--muted), var(--foreground) 8%) 50%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+}
+
+@utility safe-top {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Reduced motion: switch off every CSS animation and transition */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
   }
 }

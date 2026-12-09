@@ -2,7 +2,7 @@
 
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
+import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, MoonStarIcon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -24,8 +24,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: (
           <OctagonXIcon className="size-4" />
         ),
+        // Saff rule: no spinners. A softly pulsing moon instead.
         loading: (
-          <Loader2Icon className="size-4 animate-spin" />
+          <MoonStarIcon className="size-4 animate-pulse" />
         ),
       }}
       style={
