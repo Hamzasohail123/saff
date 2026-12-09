@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 import { signToken } from "../src/lib/qr-token";
 import { E2E_DOMAIN, demoLogin, gotoSettled, settle } from "./helpers";
 
@@ -25,16 +25,6 @@ const PASSWORD = "good-password-1";
 async function mobile(browser: Browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   return { ctx, page: await ctx.newPage() };
-}
-
-async function login(page: Page, email: string) {
-  await page.goto("/login");
-  await settle(page);
-  await page.getByLabel("Email or username").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
-  await page.waitForURL("**/home");
-  await settle(page);
 }
 
 test.afterAll(async () => {
