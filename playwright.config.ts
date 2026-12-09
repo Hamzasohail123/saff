@@ -31,8 +31,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    // PW_PROD=1 runs against a production build (service worker, Lighthouse-like checks)
-    command: process.env.PW_PROD ? "npm run build && npm start" : "npm run dev",
+    // PW_PROD=1 builds and runs production (service worker, Lighthouse-like checks);
+    // PW_PROD=start reuses an existing .next build
+    command: process.env.PW_PROD === "start" ? "npm start" : process.env.PW_PROD ? "npm run build && npm start" : "npm run dev",
     url: baseURL,
     reuseExistingServer: true,
     timeout: 300_000,
