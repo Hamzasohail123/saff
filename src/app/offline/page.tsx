@@ -9,7 +9,7 @@ export default function OfflinePage() {
   return (
     <AppShell tabBar={false}>
       <div className="flex min-h-[80svh] flex-col items-center justify-center gap-6">
-        <span lang="ar" className="font-arabic text-6xl font-bold text-sky-accent">
+        <span lang="ar" data-logo className="font-arabic text-6xl font-bold text-sky-accent">
           صف
         </span>
         <EmptyState

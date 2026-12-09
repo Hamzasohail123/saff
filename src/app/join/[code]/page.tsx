@@ -56,7 +56,7 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
     <div className="space-y-4">
       {user?.isDemo && <DemoBanner />}
       <header className="space-y-1 pt-6 pb-2 text-center text-sky-ink">
-        <span lang="ar" aria-hidden className="block font-arabic text-5xl leading-none font-bold text-sky-accent light:text-gold drop-shadow-[0_4px_24px_var(--sky-accent)]">
+        <span lang="ar" aria-hidden data-logo className="block font-arabic text-5xl leading-none font-bold text-sky-accent light:text-gold drop-shadow-[0_4px_24px_var(--sky-accent)]">
           صف
         </span>
         <p className="text-xs font-bold tracking-[0.14em] text-sky-ink-muted uppercase">You&apos;re invited to</p>

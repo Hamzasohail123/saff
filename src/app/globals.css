@@ -20,6 +20,9 @@
   --animate-rise: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-flicker: flicker 1.6s ease-in-out infinite;
   --animate-shimmer: shimmer 1.8s linear infinite;
+  /* Short CSS-only enters for Home and login, which ship no Framer Motion */
+  --animate-swap-in: swap-in 0.2s ease-out both;
+  --animate-drop-in: drop-in 0.2s ease-out both;
 
   /* Gift box: a short wiggle, then rest, every 4 s */
   @keyframes shake {
@@ -41,6 +44,14 @@
   /* 0.01, not 0: Chrome ignores paints at opacity 0, so a compositor fade from 0 never registers a first contentful paint */
   @keyframes rise {
     from { opacity: 0.01; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes swap-in {
+    from { opacity: 0.01; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes drop-in {
+    from { opacity: 0.01; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes flicker {
@@ -178,7 +189,8 @@ body[data-prayer="isha"] {
   --sky-to: #1e3a8a;
   --sky-accent: #facc15;
   --sky-ink: #f8fafc;
-  --sky-ink-muted: #cbd5e1;
+  /* slate-200, not slate-300: subtitles sit on the scrimmed sunset and dawn skies too */
+  --sky-ink-muted: #e2e8f0;
   --stars-opacity: 1;
   /* Midnight overlay (0..1). Dark mode dims bright skies just enough for white ink to pass AA */
   --sky-scrim: 0;
@@ -189,7 +201,7 @@ body[data-prayer="fajr"] {
   --sky-to: #f0abfc;
   --sky-accent: #f9a8d4;
   --stars-opacity: 0.35;
-  --sky-scrim: 0.12;
+  --sky-scrim: 0.2;
 }
 body[data-prayer="dhuhr"] {
   --sky-from: #0ea5e9;
@@ -213,15 +225,22 @@ body[data-prayer="maghrib"] {
   --sky-to: #fdba74;
   --sky-accent: #fde68a;
   --stars-opacity: 0.15;
-  --sky-scrim: 0.15;
+  --sky-scrim: 0.35;
 }
 /* Dimmed Asr turns the brown accent muddy; use lantern gold on dark */
 .dark body[data-prayer="asr"] {
   --sky-accent: #fde68a;
 }
-/* Light mode shows every sky unscrimmed */
+/* Light mode shows the night and daytime skies unscrimmed; dawn and sunset keep a lighter
+   scrim because white ink on violet and orange can't reach 4.5:1 without one */
 :root:not(.dark) body {
   --sky-scrim: 0;
+}
+:root:not(.dark) body[data-prayer="fajr"] {
+  --sky-scrim: 0.15;
+}
+:root:not(.dark) body[data-prayer="maghrib"] {
+  --sky-scrim: 0.35;
 }
 /* The bright daytime skies need dark ink in light mode */
 :root:not(.dark) body[data-prayer="dhuhr"],
@@ -232,7 +251,6 @@ body[data-prayer="maghrib"] {
 
 @utility bg-sky {
   background-image:
-    linear-gradient(rgb(11 17 32 / var(--sky-scrim)), rgb(11 17 32 / var(--sky-scrim))),
     linear-gradient(
       180deg,
       var(--sky-from) 0%,
@@ -240,6 +258,18 @@ body[data-prayer="maghrib"] {
       var(--sky-to) 62%,
       var(--background) 88%
     );
+}
+
+/* Sits over the gradient and the accent glow; fades out where the sky meets the page
+   so light mode keeps a clean page background below the horizon */
+@utility sky-scrim {
+  background-image: linear-gradient(
+    180deg,
+    rgb(11 17 32 / var(--sky-scrim)) 0%,
+    rgb(11 17 32 / var(--sky-scrim)) 62%,
+    rgb(11 17 32 / 0) 88%
+  );
+  transition: opacity 1s ease;
 }
 
 /* Star field for Isha (fainter at Fajr/Maghrib, hidden in daylight) */

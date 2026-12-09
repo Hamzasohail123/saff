@@ -110,7 +110,8 @@ export function WallLinkCard() {
 
 export function SectionTitle({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="px-1 font-heading text-lg font-bold text-foreground">
+    // Glass pill: on a short page this heading lands on the horizon band of the sky
+    <h2 id={id} className="glass w-fit rounded-full px-3.5 py-1 font-heading text-lg font-bold text-foreground">
       {children}
     </h2>
   );

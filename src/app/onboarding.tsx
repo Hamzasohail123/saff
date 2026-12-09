@@ -112,7 +112,7 @@ export function Onboarding() {
     <div className="flex min-h-[calc(100svh-48px)] flex-col">
       <header className="flex items-center justify-between pt-1 text-sky-ink">
         <span className="flex items-center gap-2">
-          <span lang="ar" className="font-arabic text-4xl leading-none font-bold text-sky-accent">
+          <span lang="ar" data-logo className="font-arabic text-4xl leading-none font-bold text-sky-accent">
             صف
           </span>
           <span className="font-heading text-xl font-extrabold">Saff</span>

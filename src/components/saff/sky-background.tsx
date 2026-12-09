@@ -17,6 +17,8 @@ export function SkyBackground({ className }: { className?: string }) {
         className="absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full opacity-30 blur-3xl"
         style={{ background: "var(--sky-accent)" }}
       />
+      {/* Midnight scrim over the gradient and the glow, so text on bright skies passes AA */}
+      <div className="sky-scrim absolute inset-0" />
     </div>
   );
 }

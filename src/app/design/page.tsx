@@ -41,7 +41,7 @@ export default function DesignPage({ searchParams }: PageProps<"/design">) {
         <header className="space-y-4 pt-2 text-sky-ink">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span lang="ar" className="font-arabic text-5xl leading-none font-bold text-sky-accent drop-shadow">
+              <span lang="ar" data-logo className="font-arabic text-5xl leading-none font-bold text-sky-accent drop-shadow">
                 صف
               </span>
               <div>

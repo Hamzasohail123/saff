@@ -227,7 +227,8 @@ const STATUS_WORD: Record<RideStatus, string> = {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3" aria-label={title}>
-      <h2 className="flex items-center gap-2 px-1 font-heading text-lg font-bold">
+      {/* Glass pill: the first heading lands on the horizon band of the sky */}
+      <h2 className="glass flex w-fit items-center gap-2 rounded-full px-3.5 py-1 font-heading text-lg font-bold">
         {title === "Parents you trust" && <UsersRound className="size-4 text-emerald" aria-hidden />}
         {title}
       </h2>
