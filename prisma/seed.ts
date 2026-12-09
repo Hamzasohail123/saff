@@ -104,6 +104,7 @@ const PEOPLE: Person[] = [
   { key: "ayaan", name: "Ayaan Chowdhury", email: "ayaan@demo.saff.app", roles: ["MEMBER"], ageBand: "TEEN_13_17" },
   { key: "tariq", name: "Tariq Khan", email: "parent@demo.saff.app", roles: ["PARENT", "ANSAR"], ageBand: "ADULT_18_PLUS" },
   { key: "faisal", name: "Faisal Rahman", email: "faisal@demo.saff.app", roles: ["PARENT"], ageBand: "ADULT_18_PLUS" },
+  { key: "imran", name: "Imran Siddiqui", email: "imran@demo.saff.app", roles: ["PARENT"], ageBand: "ADULT_18_PLUS" },
   { key: "rashid", name: "Uncle Rashid Mahmood", email: "ansar@demo.saff.app", roles: ["ANSAR"], ageBand: "ADULT_18_PLUS" },
   {
     key: "alnoor",
@@ -135,7 +136,7 @@ const PEOPLE: Person[] = [
 ];
 
 // Children and their parents
-const GUARDIANS: Record<string, string> = { yusuf: "tariq", omar: "tariq", ibrahim: "faisal" };
+const GUARDIANS: Record<string, string> = { yusuf: "tariq", omar: "tariq", ibrahim: "faisal", hamza: "imran" };
 
 // ---------------------------------------------------------------- squads
 

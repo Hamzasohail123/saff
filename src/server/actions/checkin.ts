@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { currentSlot, rowMembers, slotRow } from "@/lib/checkin";
 import { isWindowOpen } from "@/lib/checkin-window";
 import { db } from "@/lib/db";
+import { arriveRides } from "@/lib/rides-data";
 import { niyyahFor, type Niyyah } from "@/lib/niyyah";
 import { checkInPoints } from "@/lib/points";
 import { signToken, verifyToken } from "@/lib/qr-token";
@@ -77,6 +78,8 @@ export async function checkIn(token: string): Promise<CheckInResult> {
       // A double scan racing the first one: the unique (slot, user) row already exists
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e;
     }
+    // Saath Chalo: a ride that picked him up for this prayer is now at the masjid
+    await arriveRides(slot.id, [user.id]);
   }
 
   const [row, members] = await Promise.all([slotRow(slot.id), rowMembers(slot.squadId)]);
@@ -171,6 +174,7 @@ export async function rollCall(slotId: string, userIds: string[]): Promise<{ ok:
     where: { slotId, userId: { in: existing.filter((c) => c.removedAt).map((c) => c.userId) } },
     data: { removedAt: null },
   });
+  await arriveRides(slotId, ids);
   refresh();
   return { ok: true, added: created.count + restored.count };
 }

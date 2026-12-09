@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { signToken } from "../src/lib/qr-token";
-import { applyTheme, demoLogin, shoot, THEMES } from "./helpers";
+import { applyTheme, DEMO_PASSWORD, demoLogin, formLogin, shoot, THEMES } from "./helpers";
 
 // Visual proof per screen at 390x844, dark + light. Later FEATs append screens here.
 
@@ -192,6 +192,16 @@ test.describe("check-in, squad and leader dashboard", () => {
     await shoot(page, "eid-leader", "/rewards/eid?preview=1", { scrollSteps: 1 });
     await demoLogin(page, "Ansar");
     await shoot(page, "eid-ansar", "/rewards/eid?preview=1");
+  });
+
+  test("/rides as the child's parent and as the driver, /rides/connect", async ({ page }) => {
+    await demoLogin(page, "Parent");
+    await shoot(page, "rides-parent", "/rides", { scrollSteps: 2 });
+    await shoot(page, "rides-connect", "/rides/connect", { scrollSteps: 1 });
+    await shoot(page, "home-parent", "/home");
+    await formLogin(page, "faisal@demo.saff.app", DEMO_PASSWORD);
+    await page.waitForURL("**/home");
+    await shoot(page, "rides-driver", "/rides", { scrollSteps: 1 });
   });
 
   test("/squad tabs as member", async ({ page }) => {

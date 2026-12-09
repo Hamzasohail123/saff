@@ -2,6 +2,7 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   Baby,
+  Car,
   ChevronRight,
   ClipboardCheck,
   HandHeart,
@@ -110,106 +111,106 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
 
   return (
     <>
-      <AutoRefresh />
-      {next ? (
-        <GlassCard tone="sky" className="space-y-5" data-testid="next-prayer">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                {next.day === "today" ? "Next up" : "Tomorrow"}
-              </p>
-              <h2 className="font-heading text-[40px] leading-none font-extrabold">{next.label}</h2>
+        <AutoRefresh />
+        {next ? (
+          <GlassCard tone="sky" className="space-y-5" data-testid="next-prayer">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                  {next.day === "today" ? "Next up" : "Tomorrow"}
+                </p>
+                <h2 className="font-heading text-[40px] leading-none font-extrabold">{next.label}</h2>
+              </div>
+              <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right text-sm tabular-nums">
+                <dt className="text-muted-foreground">Adhan</dt>
+                <dd className="font-semibold">{next.adhan}</dd>
+                <dt className="text-muted-foreground">Iqamah</dt>
+                <dd className="font-bold text-emerald">{next.iqamah}</dd>
+              </dl>
             </div>
-            <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right text-sm tabular-nums">
-              <dt className="text-muted-foreground">Adhan</dt>
-              <dd className="font-semibold">{next.adhan}</dd>
-              <dt className="text-muted-foreground">Iqamah</dt>
-              <dd className="font-bold text-emerald">{next.iqamah}</dd>
-            </dl>
-          </div>
 
-          <Countdown
-            target={next.slot.iqamahAt.toISOString()}
-            label={`${next.label} ${PHASE_LABEL[next.phase]}`}
-            doneText="Jama'ah's on. Get in the row"
+            <Countdown
+              target={next.slot.iqamahAt.toISOString()}
+              label={`${next.label} ${PHASE_LABEL[next.phase]}`}
+              doneText="Jama'ah's on. Get in the row"
+            />
+
+            <GoingButton
+              slotId={next.slot.id}
+              prayer={next.label}
+              myMode={home.myMode}
+              me={{ id: user.id, name: user.name, avatarSeed: user.avatarSeed }}
+              others={home.others}
+              squadSize={home.memberCount}
+            />
+
+            <a
+              href={mapsLink(squad.meetPoint, squad.city)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-12 items-center gap-3 rounded-2xl bg-background/50 px-4 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <MapPin className="size-5 shrink-0 text-emerald" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs text-muted-foreground">Meet at</span>
+                <span className="line-clamp-2 block text-sm font-semibold">{squad.meetPoint}</span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-emerald">Open in Maps</span>
+            </a>
+            {home.hijri && (
+              <p className="text-center text-xs text-muted-foreground">
+                {home.hijri.day} {home.hijri.month} {home.hijri.year} AH · {squad.masjidName}
+              </p>
+            )}
+          </GlassCard>
+        ) : (
+          <EmptyState
+            icon={<MoonStar />}
+            title="Prayer times are on their way"
+            body="We couldn't reach the prayer times service just now. Pull to refresh in a minute."
           />
+        )}
 
-          <GoingButton
-            slotId={next.slot.id}
-            prayer={next.label}
-            myMode={home.myMode}
-            me={{ id: user.id, name: user.name, avatarSeed: user.avatarSeed }}
-            others={home.others}
-            squadSize={home.memberCount}
-          />
+        {isLeader && <LeaderTools approvals={home.approvals ?? 0} />}
 
-          <a
-            href={mapsLink(squad.meetPoint, squad.city)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-12 items-center gap-3 rounded-2xl bg-background/50 px-4 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <MapPin className="size-5 shrink-0 text-emerald" aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs text-muted-foreground">Meet at</span>
-              <span className="line-clamp-2 block text-sm font-semibold">{squad.meetPoint}</span>
-            </span>
-            <span className="shrink-0 text-xs font-semibold text-emerald">Open in Maps</span>
-          </a>
-          {home.hijri && (
-            <p className="text-center text-xs text-muted-foreground">
-              {home.hijri.day} {home.hijri.month} {home.hijri.year} AH · {squad.masjidName}
+        {home.forfeit && <ForfeitCard data={home.forfeit} />}
+
+        <div className="grid grid-cols-2 gap-3">
+          <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">
+            <LanternStreak streak={home.streak} size={64} />
+          </GlassCard>
+          <GlassCard className="flex flex-col items-center justify-center gap-1 p-4 text-center">
+            <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Today</p>
+            <p className="font-heading text-[40px] leading-none font-extrabold text-emerald tabular-nums" data-testid="today-points">
+              {home.todayPoints}
             </p>
-          )}
-        </GlassCard>
-      ) : (
-        <EmptyState
-          icon={<MoonStar />}
-          title="Prayer times are on their way"
-          body="We couldn't reach the prayer times service just now. Pull to refresh in a minute."
-        />
-      )}
+            <p className="text-sm font-semibold text-muted-foreground">points</p>
+          </GlassCard>
+        </div>
 
-      {isLeader && <LeaderTools approvals={home.approvals ?? 0} />}
+        {!isLeader && <RewardChest count={home.rewardsWaiting} href="/rewards" />}
 
-      {home.forfeit && <ForfeitCard data={home.forfeit} />}
-
-      <div className="grid grid-cols-2 gap-3">
-        <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">
-          <LanternStreak streak={home.streak} size={64} />
-        </GlassCard>
-        <GlassCard className="flex flex-col items-center justify-center gap-1 p-4 text-center">
-          <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Today</p>
-          <p className="font-heading text-[40px] leading-none font-extrabold text-emerald tabular-nums" data-testid="today-points">
-            {home.todayPoints}
-          </p>
-          <p className="text-sm font-semibold text-muted-foreground">points</p>
-        </GlassCard>
-      </div>
-
-      {!isLeader && <RewardChest count={home.rewardsWaiting} href="/rewards" />}
-
-      {home.challengeCard && (
-        <GlassCard className="flex items-center gap-4">
-          <CrescentProgress
-            day={home.challengeCard.day}
-            total={home.challengeCard.total}
-            size={84}
-            label={home.challengeCard.day > 0 ? undefined : "Not started"}
-          />
-          <div className="min-w-0 flex-1 space-y-1">
-            <p className="font-heading text-base leading-snug font-bold">{home.challengeCard.title}</p>
-            <p className="text-sm text-muted-foreground">
-              {home.challengeCard.day > 0
-                ? `${home.challengeCard.total - home.challengeCard.day} days left in the challenge`
-                : `${home.challengeCard.total} days of jama'ah`}
-            </p>
-            <p className="text-sm font-semibold text-gold" data-testid="challenge-countdown">
-              {home.challengeCard.countdown.days} {home.challengeCard.countdown.days === 1 ? "day" : "days"} to {home.challengeCard.countdown.to}
-            </p>
-          </div>
-        </GlassCard>
-      )}
+        {home.challengeCard && (
+          <GlassCard className="flex items-center gap-4">
+            <CrescentProgress
+              day={home.challengeCard.day}
+              total={home.challengeCard.total}
+              size={84}
+              label={home.challengeCard.day > 0 ? undefined : "Not started"}
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-heading text-base leading-snug font-bold">{home.challengeCard.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {home.challengeCard.day > 0
+                  ? `${home.challengeCard.total - home.challengeCard.day} days left in the challenge`
+                  : `${home.challengeCard.total} days of jama'ah`}
+              </p>
+              <p className="text-sm font-semibold text-gold" data-testid="challenge-countdown">
+                {home.challengeCard.countdown.days} {home.challengeCard.countdown.days === 1 ? "day" : "days"} to {home.challengeCard.countdown.to}
+              </p>
+            </div>
+          </GlassCard>
+        )}
     </>
   );
 }
@@ -312,29 +313,44 @@ async function ParentHome({ user }: { user: CurrentUser }) {
     );
   }
   return (
-    <GlassCard className="space-y-3 p-4">
-      <h2 className="px-1 font-heading text-base font-bold">Your children</h2>
-      <ul className="space-y-2">
-        {children.map((c) => (
-          <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-background/50 px-3 py-2">
-            <Avatar seed={c.avatarSeed} name={c.name} size="sm" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{c.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {c.memberships.map((m) => m.squad.name).join(", ") || "Not in a squad yet"}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
+    <>
       <Link
-        href="/me/children"
-        className="flex min-h-11 items-center justify-between rounded-2xl px-1 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        href="/rides"
+        className="glass flex min-h-16 items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99]"
       >
-        Manage children and consent
-        <ChevronRight className="size-4" aria-hidden />
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald/12 text-emerald" aria-hidden>
+          <Car className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-heading text-base font-bold">Saath Chalo rides</span>
+          <span className="block text-sm text-muted-foreground">Lifts to the masjid with parents you’ve met</span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
       </Link>
-    </GlassCard>
+      <GlassCard className="space-y-3 p-4">
+        <h2 className="px-1 font-heading text-base font-bold">Your children</h2>
+        <ul className="space-y-2">
+          {children.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-background/50 px-3 py-2">
+              <Avatar seed={c.avatarSeed} name={c.name} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{c.name}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {c.memberships.map((m) => m.squad.name).join(", ") || "Not in a squad yet"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Link
+          href="/me/children"
+          className="flex min-h-11 items-center justify-between rounded-2xl px-1 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          Manage children and consent
+          <ChevronRight className="size-4" aria-hidden />
+        </Link>
+      </GlassCard>
+    </>
   );
 }
 
