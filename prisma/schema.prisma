@@ -1,0 +1,445 @@
+// Saff data model (plan.md section 2). Local Postgres now, Neon later: only DATABASE_URL changes.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  LEADER
+  MEMBER
+  PARENT
+  ANSAR
+  PARTNER
+}
+
+enum AgeBand {
+  UNDER_13
+  TEEN_13_17
+  ADULT_18_PLUS
+}
+
+enum Prayer {
+  FAJR
+  DHUHR
+  ASR
+  MAGHRIB
+  ISHA
+  TARAWEEH
+}
+
+enum CalcMethod {
+  ISNA
+  MWL
+  MOONSIGHTING
+  UMM_AL_QURA
+  KARACHI
+}
+
+enum AsrSchool {
+  STANDARD
+  HANAFI
+}
+
+enum CheckInMethod {
+  QR
+  ROLLCALL
+  SCHOOL
+}
+
+enum TravelMode {
+  WALK
+  DRIVE
+}
+
+enum BonusCategory {
+  QURAN
+  MEMORISED
+  HELPED
+  BROUGHT_FRIEND
+  HALAQAH
+  SPECIAL
+}
+
+enum ForfeitStatus {
+  PICKED
+  DONE_BY_MEMBER
+  CONFIRMED
+}
+
+enum ConsentStatus {
+  NOT_REQUIRED
+  SELF_ATTESTED
+  GUARDIAN_CONFIRMED
+}
+
+enum GiverType {
+  ANSAR
+  PARTNER
+  FAMILY
+}
+
+enum PledgeKind {
+  EIDI
+  MEAL
+  ITEM
+}
+
+enum MealType {
+  IFTAR
+  AFTER_TARAWEEH
+  SUHOOR
+  EID_BREAKFAST
+}
+
+enum PledgeTrigger {
+  MILESTONE
+  SQUAD_NIGHT
+  EID
+}
+
+enum PledgeStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  GIVEN
+}
+
+enum RideStatus {
+  REQUESTED
+  OFFERED
+  APPROVED
+  PICKED_UP
+  AT_MASJID
+  DROPPED_HOME
+  DECLINED
+  CANCELLED
+}
+
+enum SchoolRequestStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String?  @unique
+  username       String?  @unique
+  passwordHash   String
+  name           String
+  roles          Role[]
+  ageBand        AgeBand
+  guardianId     String?
+  guardian       User?    @relation("Guardian", fields: [guardianId], references: [id], onDelete: SetNull)
+  children       User[]   @relation("Guardian")
+  avatarSeed     String
+  isDemo         Boolean  @default(false)
+  masjidApproved Boolean  @default(false)
+  businessName   String?
+  createdAt      DateTime @default(now())
+
+  ledSquads          Squad[]                @relation("SquadLeader")
+  memberships        SquadMember[]
+  goingPings         GoingPing[]
+  checkIns           CheckIn[]
+  schoolRequests     SchoolCheckInRequest[] @relation("SchoolRequester")
+  schoolConfirmed    SchoolCheckInRequest[] @relation("SchoolConfirmer")
+  excuses            Excuse[]               @relation("ExcusedUser")
+  excusesSet         Excuse[]               @relation("ExcuseSetter")
+  bonusAwards        BonusAward[]           @relation("BonusRecipient")
+  bonusAwardsGiven   BonusAward[]           @relation("BonusLeader")
+  forfeits           Forfeit[]
+  pledgesGiven       Pledge[]               @relation("PledgeGiver")
+  pledgesReceived    Pledge[]               @relation("PledgeRecipient")
+  pledgesApproved    Pledge[]               @relation("PledgeApprover")
+  pledgeFulfilments  PledgeFulfilment[]
+  scansMade          ParentScan[]           @relation("Scanner")
+  scansReceived      ParentScan[]           @relation("Scanned")
+  parentLinksA       ParentLink[]           @relation("ParentA")
+  parentLinksB       ParentLink[]           @relation("ParentB")
+  parentLinksBlocked ParentLink[]           @relation("LinkBlocker")
+  ridesAsChild       Ride[]                 @relation("RideChild")
+  ridesRequested     Ride[]                 @relation("RideRequester")
+  ridesDriven        Ride[]                 @relation("RideDriver")
+}
+
+model Squad {
+  id             String     @id @default(cuid())
+  name           String
+  masjidName     String
+  city           String
+  country        String
+  latitude       Float
+  longitude      Float
+  timezone       String
+  meetPoint      String
+  method         CalcMethod
+  asrSchool      AsrSchool
+  /// Minutes after adhan, e.g. {"FAJR":20,"DHUHR":15,"ASR":10,"MAGHRIB":5,"ISHA":15}
+  iqamahOffsets  Json
+  weekdayPrayers Prayer[]
+  weekendPrayers Prayer[]
+  weekendDays    Int[]      @default([0, 6])
+  inviteCode     String     @unique
+  isDemo         Boolean    @default(false)
+  leaderId       String
+  leader         User       @relation("SquadLeader", fields: [leaderId], references: [id])
+  createdAt      DateTime   @default(now())
+
+  members        SquadMember[]
+  challenges     Challenge[]
+  prayerDays     PrayerDay[]
+  slots          PrayerSlot[]
+  schoolRequests SchoolCheckInRequest[]
+  excuses        Excuse[]
+  bonusAwards    BonusAward[]
+  forfeits       Forfeit[]
+  pledges        Pledge[]
+  rides          Ride[]
+}
+
+model SquadMember {
+  id            String        @id @default(cuid())
+  squadId       String
+  squad         Squad         @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isLeader      Boolean       @default(false)
+  isMsaLead     Boolean       @default(false)
+  consentStatus ConsentStatus @default(NOT_REQUIRED)
+  guardianEmail String?
+  joinedAt      DateTime      @default(now())
+
+  @@unique([squadId, userId])
+  @@index([userId])
+}
+
+model Challenge {
+  id        String  @id @default(cuid())
+  squadId   String
+  squad     Squad   @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  title     String
+  /// Date key YYYY-MM-DD in the squad timezone
+  startDate String
+  days      Int     @default(30)
+  taraweeh  Boolean @default(false)
+  eidDate   String?
+
+  @@index([squadId])
+}
+
+model PrayerDay {
+  id        String   @id @default(cuid())
+  squadId   String
+  squad     Squad    @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  /// YYYY-MM-DD in the squad timezone
+  date      String
+  timings   Json
+  hijri     Json
+  fetchedAt DateTime @default(now())
+
+  @@unique([squadId, date])
+}
+
+model PrayerSlot {
+  id            String    @id @default(cuid())
+  squadId       String
+  squad         Squad     @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  date          String
+  prayer        Prayer
+  adhanAt       DateTime
+  iqamahAt      DateTime
+  demoOpenUntil DateTime?
+
+  goingPings GoingPing[]
+  checkIns   CheckIn[]
+  forfeits   Forfeit[]
+  rides      Ride[]
+
+  @@unique([squadId, date, prayer])
+}
+
+model GoingPing {
+  id        String     @id @default(cuid())
+  slotId    String
+  slot      PrayerSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode      TravelMode
+  createdAt DateTime   @default(now())
+
+  @@unique([slotId, userId])
+}
+
+model CheckIn {
+  id        String        @id @default(cuid())
+  slotId    String
+  slot      PrayerSlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  method    CheckInMethod
+  points    Int
+  createdAt DateTime      @default(now())
+  removedAt DateTime?
+
+  @@unique([slotId, userId])
+  @@index([userId])
+}
+
+model SchoolCheckInRequest {
+  id            String              @id @default(cuid())
+  squadId       String
+  squad         Squad               @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User                @relation("SchoolRequester", fields: [userId], references: [id], onDelete: Cascade)
+  date          String
+  /// DHUHR or ASR only (enforced in the server action)
+  prayer        Prayer
+  status        SchoolRequestStatus @default(PENDING)
+  confirmedById String?
+  confirmedBy   User?               @relation("SchoolConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime            @default(now())
+
+  @@index([squadId, status])
+}
+
+model Excuse {
+  id      String @id @default(cuid())
+  squadId String
+  squad   Squad  @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User   @relation("ExcusedUser", fields: [userId], references: [id], onDelete: Cascade)
+  date    String
+  /// Private: only the member and the leader ever see this
+  reason  String
+  setById String
+  setBy   User   @relation("ExcuseSetter", fields: [setById], references: [id])
+
+  @@index([squadId, userId])
+}
+
+model BonusAward {
+  id         String        @id @default(cuid())
+  squadId    String
+  squad      Squad         @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User          @relation("BonusRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  date       String
+  category   BonusCategory
+  points     Int
+  note       String?
+  byLeaderId String
+  byLeader   User          @relation("BonusLeader", fields: [byLeaderId], references: [id])
+  createdAt  DateTime      @default(now())
+
+  @@index([squadId, userId, date])
+}
+
+model Forfeit {
+  id          String        @id @default(cuid())
+  squadId     String
+  squad       Squad         @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotId      String
+  slot        PrayerSlot    @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  task        String
+  status      ForfeitStatus @default(PICKED)
+  confirmedAt DateTime?
+
+  @@unique([userId, slotId])
+}
+
+model Pledge {
+  id              String        @id @default(cuid())
+  squadId         String
+  squad           Squad         @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  giverId         String
+  giver           User          @relation("PledgeGiver", fields: [giverId], references: [id], onDelete: Cascade)
+  giverType       GiverType
+  kind            PledgeKind
+  mealType        MealType?
+  description     String
+  trigger         PledgeTrigger
+  milestoneDays   Int?
+  targetDate      String?
+  targetCount     Int?
+  /// Family pledges only: the giver's own child
+  recipientUserId String?
+  recipient       User?         @relation("PledgeRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
+  anonymous       Boolean       @default(false)
+  status          PledgeStatus  @default(PENDING_APPROVAL)
+  approvedById    String?
+  approvedBy      User?         @relation("PledgeApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  givenAt         DateTime?
+  createdAt       DateTime      @default(now())
+
+  fulfilments PledgeFulfilment[]
+
+  @@index([squadId, status])
+}
+
+model PledgeFulfilment {
+  id           String    @id @default(cuid())
+  pledgeId     String
+  pledge       Pledge    @relation(fields: [pledgeId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  earnedAt     DateTime  @default(now())
+  handedOverAt DateTime?
+
+  @@unique([pledgeId, userId])
+}
+
+/// One-way in-person scan; a ParentLink is verified only when both directions exist
+model ParentScan {
+  id        String   @id @default(cuid())
+  scannerId String
+  scanner   User     @relation("Scanner", fields: [scannerId], references: [id], onDelete: Cascade)
+  scannedId String
+  scanned   User     @relation("Scanned", fields: [scannedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([scannerId, scannedId])
+}
+
+/// Stored with parentAId < parentBId
+model ParentLink {
+  id          String    @id @default(cuid())
+  parentAId   String
+  parentA     User      @relation("ParentA", fields: [parentAId], references: [id], onDelete: Cascade)
+  parentBId   String
+  parentB     User      @relation("ParentB", fields: [parentBId], references: [id], onDelete: Cascade)
+  verifiedAt  DateTime?
+  blockedById String?
+  blockedBy   User?     @relation("LinkBlocker", fields: [blockedById], references: [id], onDelete: SetNull)
+
+  @@unique([parentAId, parentBId])
+}
+
+model Ride {
+  id          String     @id @default(cuid())
+  squadId     String
+  squad       Squad      @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  slotId      String
+  slot        PrayerSlot @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  childId     String
+  child       User       @relation("RideChild", fields: [childId], references: [id], onDelete: Cascade)
+  /// The child's parent
+  requesterId String
+  requester   User       @relation("RideRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  driverId    String?
+  driver      User?      @relation("RideDriver", fields: [driverId], references: [id], onDelete: SetNull)
+  status      RideStatus @default(REQUESTED)
+  approvedAt  DateTime?
+  /// Status → ISO time
+  timeline    Json       @default("{}")
+  createdAt   DateTime   @default(now())
+
+  @@index([squadId, status])
+}
