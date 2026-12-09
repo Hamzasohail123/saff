@@ -24,6 +24,8 @@
     "@date-fns/tz": "^1.5.0",
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.3",
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
