@@ -33,13 +33,18 @@ docker run -d --name saff-postgres --restart unless-stopped \
 cp .env.example .env
 # replace each "change-me" with: openssl rand -base64 32
 
-# 3. Install, migrate and seed the demo data
+# 3. Install, create the tables, seed the demo data
 npm install
-npm run db:reset
+npx prisma migrate dev
+npm run db:seed
 
 # 4. Dev server on http://localhost:3100
 npm run dev
 ```
+
+`npx prisma migrate dev` applies the migrations in `prisma/migrations` to the database in `DATABASE_URL`. `npm run db:seed` can be re-run at any time: it clears and recreates the demo users and squads. `npm run db:reset` drops everything, re-applies the migrations and seeds in one step.
+
+The container's `saff`/`saff` credentials are local development defaults only. Use your own for anything shared.
 
 ### Environment variables
 
@@ -53,9 +58,11 @@ npm run dev
 | `DEMO_MODE` | `true` shows the one-tap demo role switcher on the login page |
 | `DEMO_PASSWORD` | Password of every seeded demo account (default `saff-demo-2026`) |
 
+Optional, used only by the test and Lighthouse scripts: `PW_PROD` (`1` builds and runs Playwright against `next start`, `start` reuses an existing build), `CHROME_PATH`, `LH_CPU`, `LH_CHROME_FLAGS`, `LH_EXTRA`. They are listed, commented out, at the bottom of `.env.example`.
+
 ### Moving to Neon
 
-The schema uses `url = env("DATABASE_URL")`, so moving to Neon means changing `DATABASE_URL` to the Neon connection string and running `npx prisma migrate deploy` once. No code changes.
+The schema uses `url = env("DATABASE_URL")`, so moving to Neon means changing `DATABASE_URL` to the Neon connection string (with `?sslmode=require`) and running `npx prisma migrate deploy` once, plus `npm run db:seed` if you want the demo data there. No code changes.
 
 ## Demo accounts (judges)
 
@@ -83,6 +90,8 @@ A 2-minute loop:
 
 Demo-only switches appear only on demo squads and demo accounts, and the server re-checks that before acting. Everything on a demo account carries a gold "Demo data" banner.
 
+The demo password is public, so don't use a demo account to start a real squad: anyone with the password could run it. Sign up with your own account instead.
+
 ## Commands
 
 | Purpose | Command |
@@ -99,7 +108,7 @@ Demo-only switches appear only on demo squads and demo accounts, and the server 
 | Lighthouse on `/login` and `/home` | `npm run build && node scripts/lighthouse.mjs` → `artifacts/lh-*.json` |
 | Regenerate PWA icons / certificate mark | `npm run icons` / `node scripts/generate-cert-mark.mjs` |
 
-## Tech and tools
+## Tech stack
 
 - **Next.js 16.5** (App Router, Server Actions and Route Handlers, Turbopack, Cache Components), **React 19**, **TypeScript** (strict). One app for frontend and backend.
 - **PostgreSQL** with **Prisma 6**. Local Docker now, Neon later.
@@ -110,7 +119,19 @@ Demo-only switches appear only on demo squads and demo accounts, and the server 
 - **DiceBear** "notionists" avatars, served as cached SVGs from `/avatar/<seed>.svg`. No photo uploads.
 - **next/og** (Satori) for the Eid certificate PNG, with fonts in `assets/fonts` (Amiri, Plus Jakarta Sans and Inter, all under the SIL Open Font License). The Arabic "صف" mark is pre-rendered with **sharp**, because Satori can't shape Arabic.
 - **Vitest** for rules (QR tokens, windows, points, caps, streaks, leaderboards, comeback text, rewards, ride states, link tokens) and **Playwright** for end-to-end flows and screenshots.
-- AI coding tools: built with Kiro (AI agent) doing the planning, implementation, tests and screenshot reviews.
+
+## Tools used
+
+For the submission note:
+
+- **Kiro** (AI agent): research, planning, implementation, tests, screenshot and accessibility reviews.
+- **Next.js 16**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **shadcn/ui** (Base UI), **Framer Motion**, **lucide-react**.
+- **PostgreSQL 16** in Docker, **Prisma 6** (Neon-ready).
+- **Aladhan API** (prayer times), **date-fns** / **@date-fns/tz**.
+- **jose**, **bcryptjs**, Node `crypto` (sessions, passwords, signed QR codes).
+- **qrcode**, **DiceBear**, **next/og** (Satori), **sharp**.
+- **Vitest**, **Playwright**, **Lighthouse**, **ESLint**.
+- Fonts: Plus Jakarta Sans, Inter, Amiri (SIL Open Font License).
 
 ## Safety and fiqh rules (enforced in code)
 
