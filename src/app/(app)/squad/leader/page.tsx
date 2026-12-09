@@ -12,9 +12,11 @@ import { rowMembers } from "@/lib/checkin";
 import { db } from "@/lib/db";
 import { forfeitByTitle } from "@/lib/forfeits";
 import { dailyBonusCap } from "@/lib/points";
+import { triggerLabel } from "@/lib/rewards";
 import { PRAYER_LABELS, activeChallenge, dateKeyIn, scheduledPrayers, weekdayOf } from "@/lib/schedule";
 import { getLedSquad } from "@/lib/squads";
 import { DecideButtons } from "../../checkin/school/school-controls";
+import { DecidePledgeButtons } from "../../rewards/controls";
 import { PageHeader } from "../page-header";
 import { BonusRoster, ConfirmForfeitButton } from "./leader-controls";
 
@@ -132,12 +134,16 @@ export default async function LeaderDashboardPage() {
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold/15 text-gold" aria-hidden>
                     <Gift className="size-4" />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{p.description}</span>
+                  <span className="min-w-0 flex-1 basis-52">
+                    <span className="block leading-snug font-semibold">{p.description}</span>
                     <span className="block text-xs text-muted-foreground">
-                      Pledge from {p.giver.businessName ?? p.giver.name} · review opens with Rewards
+                      {p.giver.businessName ?? p.giver.name}
+                      {p.anonymous ? " (anonymous)" : ""} · {triggerLabel(p)}
                     </span>
                   </span>
+                  <div className="ml-auto">
+                    <DecidePledgeButtons pledgeId={p.id} label={`pledge: ${p.description}`} />
+                  </div>
                 </li>
               ))}
             </ul>

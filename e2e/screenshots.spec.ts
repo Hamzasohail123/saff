@@ -167,6 +167,18 @@ test.describe("check-in, squad and leader dashboard", () => {
     await shoot(page, "checkin-school", "/checkin/school");
   });
 
+  test("/rewards for every role and the pledge form", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "rewards-member", "/rewards", { scrollSteps: 2 });
+    await demoLogin(page, "Leader");
+    await shoot(page, "rewards-leader", "/rewards", { scrollSteps: 1 });
+    await demoLogin(page, "Ansar");
+    await shoot(page, "rewards-ansar", "/rewards", { scrollSteps: 1 });
+    await shoot(page, "rewards-new", "/rewards/new", { scrollSteps: 2 });
+    await demoLogin(page, "Partner");
+    await shoot(page, "rewards-partner", "/rewards");
+  });
+
   test("/squad tabs as member", async ({ page }) => {
     await demoLogin(page, "Member");
     await shoot(page, "squad-saff", "/squad?tab=saff");

@@ -15,6 +15,7 @@ import {
   upcomingChallenge,
   weekdayOf,
 } from "@/lib/schedule";
+import { loadSquadRewards, waitingCount } from "@/lib/rewards-data";
 import { memberMisses } from "@/lib/squad-stats";
 import type { MySquad } from "@/lib/squads";
 import { personalStreak } from "@/lib/streaks";
@@ -157,9 +158,13 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
     }
   }
 
+  const rewards = squad.membership.isLeader ? null : await loadSquadRewards(squad, { now });
+  const rewardsWaiting = rewards ? waitingCount(rewards, user.id) : 0;
+
   return {
     today,
     next,
+    rewardsWaiting,
     memberCount,
     myMode: mine?.mode ?? null,
     others: pings.filter((p) => p.user.id !== user.id).map((p) => p.user),

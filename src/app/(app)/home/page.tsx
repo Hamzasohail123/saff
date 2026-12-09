@@ -187,7 +187,7 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
         </GlassCard>
       </div>
 
-      <RewardChest count={0} />
+      {!isLeader && <RewardChest count={home.rewardsWaiting} href="/rewards" />}
 
       {home.challengeCard && (
         <GlassCard className="flex items-center gap-4">

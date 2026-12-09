@@ -468,6 +468,17 @@ async function main() {
       },
       {
         squadId: el,
+        giverId: ids.rashid,
+        giverType: "ANSAR",
+        kind: "ITEM",
+        description: "A box of Medjool dates at 7 days",
+        trigger: "MILESTONE",
+        milestoneDays: 7,
+        status: "APPROVED",
+        approvedById: leader,
+      },
+      {
+        squadId: el,
         giverId: ids.alnoor,
         giverType: "PARTNER",
         kind: "MEAL",
