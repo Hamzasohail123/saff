@@ -243,12 +243,22 @@ const CONSENT: Record<AgeBand, ConsentStatus> = {
 async function reset() {
   // Cascades remove members, slots, check-ins, pledges, rides, etc.
   const squads = await db.squad.deleteMany({ where: { isDemo: true } });
-  const users = await db.user.deleteMany({ where: { isDemo: true } });
-  console.log(`Cleared ${squads.count} demo squads and ${users.count} demo users`);
+  // A judge on the demo Leader account may have started a real (non-demo) squad. Deleting that
+  // leader would fail on the squad's foreign key, and deleting the squad would lose real members,
+  // so such demo users are kept and refreshed in place instead.
+  const kept = await db.user.findMany({ where: { isDemo: true, ledSquads: { some: { isDemo: false } } }, select: { id: true, email: true } });
+  const keptIds = kept.map((u) => u.id);
+  if (keptIds.length) {
+    await db.parentScan.deleteMany({ where: { OR: [{ scannerId: { in: keptIds } }, { scannedId: { in: keptIds } }] } });
+    await db.parentLink.deleteMany({ where: { OR: [{ parentAId: { in: keptIds } }, { parentBId: { in: keptIds } }] } });
+  }
+  const users = await db.user.deleteMany({ where: { isDemo: true, id: { notIn: keptIds } } });
+  console.log(`Cleared ${squads.count} demo squads and ${users.count} demo users (kept ${kept.length} leading a real squad)`);
+  return new Set(kept.map((u) => u.email).filter((e): e is string => !!e));
 }
 
 async function main() {
-  await reset();
+  const keptEmails = await reset();
   const passwordHash = await hash(DEMO_PASSWORD, 10);
   const now = new Date();
 
@@ -256,21 +266,20 @@ async function main() {
   const ids: Record<string, string> = {};
   const ordered = [...PEOPLE].sort((a, b) => Number(a.key in GUARDIANS) - Number(b.key in GUARDIANS));
   for (const p of ordered) {
-    const user = await db.user.create({
-      data: {
-        name: p.name,
-        email: p.email,
-        username: p.username,
-        passwordHash,
-        roles: p.roles,
-        ageBand: p.ageBand,
-        guardianId: GUARDIANS[p.key] ? ids[GUARDIANS[p.key]] : undefined,
-        avatarSeed: `${p.key}-saff`,
-        isDemo: true,
-        masjidApproved: p.masjidApproved ?? false,
-        businessName: p.businessName,
-      },
-    });
+    const data = {
+      name: p.name,
+      email: p.email,
+      username: p.username,
+      passwordHash,
+      roles: p.roles,
+      ageBand: p.ageBand,
+      guardianId: GUARDIANS[p.key] ? ids[GUARDIANS[p.key]] : undefined,
+      avatarSeed: `${p.key}-saff`,
+      isDemo: true,
+      masjidApproved: p.masjidApproved ?? false,
+      businessName: p.businessName,
+    };
+    const user = p.email && keptEmails.has(p.email) ? await db.user.update({ where: { email: p.email }, data }) : await db.user.create({ data });
     ids[p.key] = user.id;
   }
 
