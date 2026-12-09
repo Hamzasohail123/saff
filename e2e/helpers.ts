@@ -15,6 +15,7 @@ export const E2E_DOMAIN = "e2e.saff.test";
 /** One tap on the login page's demo switcher ("Leader", "Member", ...). */
 export async function demoLogin(page: Page, role: "Leader" | "Member" | "Parent" | "Ansar" | "Partner") {
   await page.goto("/login");
+  await settle(page);
   await page.getByRole("button", { name: `Enter as ${role}` }).click();
   await page.waitForURL("**/home");
   await settle(page);
@@ -31,7 +32,11 @@ export async function gotoSettled(page: Page, path: string) {
 }
 
 export async function settle(page: Page) {
-  await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"]'));
+  // Also wait for hydration: a tap before React attaches handlers does nothing,
+  // which made switch/checkbox clicks flaky on a loaded dev server.
+  await page.waitForFunction(
+    () => !document.querySelector('div[hidden][id^="S:"]') && document.documentElement.dataset.hydrated === "true",
+  );
 }
 
 export async function formLogin(page: Page, identifier: string, password: string, next?: string) {

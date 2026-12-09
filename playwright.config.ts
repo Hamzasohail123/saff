@@ -9,7 +9,9 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"]],
-  timeout: 60_000,
+  timeout: 90_000,
+  // The dev server compiles routes on first hit; on a loaded machine that takes >5 s
+  expect: { timeout: 15_000 },
   use: {
     baseURL,
     viewport: { width: 390, height: 844 },
