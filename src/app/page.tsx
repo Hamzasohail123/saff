@@ -4,9 +4,9 @@ import { Onboarding } from "./onboarding";
 export default function WelcomePage() {
   return (
     <AppShell tabBar={false}>
-      <main>
+      <div>
         <Onboarding />
-      </main>
+      </div>
     </AppShell>
   );
 }

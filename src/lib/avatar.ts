@@ -6,20 +6,20 @@ const BACKGROUNDS = ["c7f9e5", "fde68a", "bae6fd", "fbcfe8", "ddd6fe", "fed7aa"]
 
 const cache = new Map<string, string>();
 
-/** DiceBear "notionists" avatar for a seed, as an SVG data URI. No photos of minors, ever. */
-export function avatarDataUri(seed: string): string {
+/** DiceBear "notionists" avatar for a seed, as SVG markup (server only). No photos of minors, ever. */
+export function avatarSvg(seed: string): string {
   const key = seed || "saff";
   const hit = cache.get(key);
   if (hit) return hit;
-  const uri = createAvatar(notionists, {
+  const svg = createAvatar(notionists, {
     seed: key,
     backgroundColor: BACKGROUNDS,
     backgroundType: ["solid"],
     radius: 50,
-  }).toDataUri();
+  }).toString();
   if (cache.size > 500) cache.clear();
-  cache.set(key, uri);
-  return uri;
+  cache.set(key, svg);
+  return svg;
 }
 
 /** A fresh random seed for the "reroll" button. */

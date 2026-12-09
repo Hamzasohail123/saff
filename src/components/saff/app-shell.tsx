@@ -21,7 +21,8 @@ export function AppShell({ children, demo = false, tabBar = true, activeHref, re
   return (
     <div className="relative isolate min-h-svh overflow-x-clip">
       <SkyBackground />
-      <div
+      {/* The one <main> landmark for every screen */}
+      <main
         className={cn(
           "mx-auto w-full max-w-[430px] px-4 pt-[max(env(safe-area-inset-top),16px)]",
           tabBar ? "pb-[calc(max(env(safe-area-inset-bottom),10px)+108px)]" : "pb-[max(env(safe-area-inset-bottom),24px)]",
@@ -30,7 +31,7 @@ export function AppShell({ children, demo = false, tabBar = true, activeHref, re
       >
         {demo && <DemoBanner className="mb-4" />}
         {children}
-      </div>
+      </main>
       {tabBar && <BottomTabBar activeHref={activeHref} rewardsBadge={rewardsBadge} />}
     </div>
   );

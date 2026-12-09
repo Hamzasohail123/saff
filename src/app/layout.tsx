@@ -23,6 +23,8 @@ const amiri = Amiri({
   subsets: ["arabic"],
   weight: ["400", "700"],
   display: "swap",
+  // Arabic accents only (niyyah lines, the صف mark): fetched when a screen uses them, not preloaded everywhere
+  preload: false,
 });
 
 export const metadata: Metadata = {

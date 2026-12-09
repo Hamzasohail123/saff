@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { avatarDataUri } from "@/lib/avatar";
+import { avatarUrl } from "@/lib/avatar-url";
 
 const SIZES = { xs: 28, sm: 36, md: 48, lg: 64, xl: 96 } as const;
 
@@ -16,10 +16,10 @@ export interface AvatarProps {
 export function Avatar({ seed, name, size = "md", ring = false, className }: AvatarProps) {
   const px = SIZES[size];
   return (
-    // DiceBear returns an inline SVG data URI; next/image adds nothing here.
+    // A small cached SVG from /avatar/<seed>.svg; next/image adds nothing here.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={avatarDataUri(seed)}
+      src={avatarUrl(seed)}
       alt={name}
       width={px}
       height={px}

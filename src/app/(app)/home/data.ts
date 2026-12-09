@@ -69,6 +69,8 @@ async function nextPrayer(squad: MySquad, today: string, now: Date): Promise<Nex
 export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
   const now = new Date();
   const today = dateKeyIn(squad.timezone, now);
+  // Rewards don't depend on anything below, so they load alongside the rest
+  const rewardsP = squad.membership.isLeader ? null : loadSquadRewards(squad, { now });
   const next = await nextPrayer(squad, today, now);
   const since = dateKeyIn(squad.timezone, squad.membership.joinedAt);
   const lookback = addDays(today, -STREAK_LOOKBACK_DAYS);
@@ -158,7 +160,7 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
     }
   }
 
-  const rewards = squad.membership.isLeader ? null : await loadSquadRewards(squad, { now });
+  const rewards = rewardsP ? await rewardsP : null;
   const rewardsWaiting = rewards ? waitingCount(rewards, user.id) : 0;
 
   return {

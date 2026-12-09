@@ -1,4 +1,11 @@
-import { randomInt } from "node:crypto";
+/**
+ * Web Crypto rather than `node:crypto`: this module is also imported by client code
+ * (the code entry field), and `node:crypto` drags a 400 KB polyfill into the bundle.
+ * The alphabet has 32 letters, which divides 2^32 evenly, so there's no modulo bias.
+ */
+function randomInt(max: number) {
+  return globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % max;
+}
 
 /** 6 characters, no 0/O/1/I so codes read cleanly off a phone screen or a WhatsApp message. */
 export const INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

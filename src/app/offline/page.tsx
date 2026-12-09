@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Offline" };
 export default function OfflinePage() {
   return (
     <AppShell tabBar={false}>
-      <main className="flex min-h-[80svh] flex-col items-center justify-center gap-6">
+      <div className="flex min-h-[80svh] flex-col items-center justify-center gap-6">
         <span lang="ar" className="font-arabic text-6xl font-bold text-sky-accent">
           صف
         </span>
@@ -25,7 +25,7 @@ export default function OfflinePage() {
             </a>
           }
         />
-      </main>
+      </div>
     </AppShell>
   );
 }

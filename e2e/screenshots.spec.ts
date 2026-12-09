@@ -204,6 +204,15 @@ test.describe("check-in, squad and leader dashboard", () => {
     await shoot(page, "rides-driver", "/rides", { scrollSteps: 1 });
   });
 
+  test("/me as member, leader and parent", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "me-member", "/me", { scrollSteps: 1 });
+    await demoLogin(page, "Leader");
+    await shoot(page, "me-leader", "/me");
+    await demoLogin(page, "Parent");
+    await shoot(page, "me-parent", "/me");
+  });
+
   test("/squad tabs as member", async ({ page }) => {
     await demoLogin(page, "Member");
     await shoot(page, "squad-saff", "/squad?tab=saff");
