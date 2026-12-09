@@ -17,6 +17,24 @@ export async function getMySquad(user: { id: string; activeRole: Role }) {
 
 export type MySquad = NonNullable<Awaited<ReturnType<typeof getMySquad>>>;
 
+/**
+ * Squads a viewer is connected to in their current role: their own squad (member/leader),
+ * the squads they pledged to (givers) and their children's squads (parents).
+ */
+export async function connectedSquadIds(user: { id: string; activeRole: Role }): Promise<string[]> {
+  if (user.activeRole === "MEMBER" || user.activeRole === "LEADER") {
+    const squad = await getMySquad(user);
+    return squad ? [squad.id] : [];
+  }
+  const [pledged, children] = await Promise.all([
+    db.pledge.findMany({ where: { giverId: user.id }, distinct: ["squadId"], select: { squadId: true } }),
+    user.activeRole === "PARENT"
+      ? db.squadMember.findMany({ where: { user: { guardianId: user.id } }, distinct: ["squadId"], select: { squadId: true } })
+      : [],
+  ]);
+  return [...new Set([...pledged, ...children].map((r) => r.squadId))];
+}
+
 /** A squad the user leads, or null. Used by every leader-only page and action. */
 export async function getLedSquad(userId: string, squadId?: string) {
   return db.squad.findFirst({

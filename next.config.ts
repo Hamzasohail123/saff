@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Certificate fonts are read from disk at request time
+  outputFileTracingIncludes: { "/api/certificate/[userId]": ["./assets/cert-mark.png", "./assets/fonts/*.woff"] },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -177,6 +177,21 @@ test.describe("check-in, squad and leader dashboard", () => {
     await shoot(page, "rewards-new", "/rewards/new", { scrollSteps: 2 });
     await demoLogin(page, "Partner");
     await shoot(page, "rewards-partner", "/rewards");
+    await shoot(page, "wall", "/wall", { scrollSteps: 1 });
+  });
+
+  test("/rewards/eid before and in preview, certificate PNG", async ({ page }) => {
+    await demoLogin(page, "Member");
+    await shoot(page, "eid-countdown", "/rewards/eid");
+    await shoot(page, "eid-member", "/rewards/eid?preview=1", { scrollSteps: 1 });
+    const yusuf = await db.user.findUniqueOrThrow({ where: { email: "member@demo.saff.app" } });
+    const png = await (await page.request.get(`/api/certificate/${yusuf.id}`)).body();
+    const { writeFile } = await import("node:fs/promises");
+    await writeFile("artifacts/screenshots/certificate.png", png);
+    await demoLogin(page, "Leader");
+    await shoot(page, "eid-leader", "/rewards/eid?preview=1", { scrollSteps: 1 });
+    await demoLogin(page, "Ansar");
+    await shoot(page, "eid-ansar", "/rewards/eid?preview=1");
   });
 
   test("/squad tabs as member", async ({ page }) => {
