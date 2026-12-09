@@ -62,7 +62,7 @@ export default async function RolePage() {
       <form action={logout}>
         <button
           type="submit"
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-border px-4 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="glass flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
         >
           <LogOut className="size-4" aria-hidden />
           Log out

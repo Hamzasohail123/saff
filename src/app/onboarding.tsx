@@ -128,7 +128,7 @@ export function Onboarding() {
       <section
         aria-roledescription="carousel"
         aria-label="What Saff does"
-        className="relative mt-5 flex-1"
+        className="relative mt-5"
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") go(index + 1);
           if (e.key === "ArrowLeft") go(index - 1);
@@ -205,7 +205,7 @@ export function Onboarding() {
         </button>
       </div>
 
-      <div className="mt-5 space-y-2.5">
+      <div className="mt-auto space-y-2.5 pt-6">
         <Link
           href="/signup"
           className="group flex h-13 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-deep text-base font-bold text-midnight shadow-[0_12px_32px_-12px_rgb(16_185_129/0.9)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.98]"

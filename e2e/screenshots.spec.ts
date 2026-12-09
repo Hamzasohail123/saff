@@ -24,3 +24,25 @@ test.describe("design system", () => {
     await shoot(page, "design-scroll", "/design?mood=isha", { scrollSteps: 3 });
   });
 });
+
+test.describe("auth screens", () => {
+  test("/ welcome", async ({ page }) => {
+    await shoot(page, "welcome", "/");
+  });
+
+  test("/login", async ({ page }) => {
+    await shoot(page, "login", "/login", { scrollSteps: 1 });
+  });
+
+  test("/signup", async ({ page }) => {
+    await shoot(page, "signup", "/signup");
+  });
+
+  test("/home and /me/role as a demo parent", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Enter as Parent" }).click();
+    await page.waitForURL("**/home");
+    await shoot(page, "home-placeholder", "/home");
+    await shoot(page, "me-role", "/me/role");
+  });
+});

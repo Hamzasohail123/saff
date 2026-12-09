@@ -16,6 +16,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@date-fns/tz": "^1.5.0",
