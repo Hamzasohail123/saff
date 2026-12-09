@@ -24,14 +24,10 @@ test.describe.serial("live site on Vercel + Neon", () => {
   test("member checks in with that token (write to Neon)", async ({ page }) => {
     await demoLogin(page, "Member");
     await gotoSettled(page, `/c?t=${encodeURIComponent(token)}`);
+    // First run: "+10 · Fajr in jama'ah". Re-runs on the same prayer: "Already in the row".
     const ok = page.getByTestId("checkin-success");
-    const already = page.getByTestId("checkin-failure");
-    await expect(ok.or(already)).toBeVisible();
-    if (await ok.isVisible()) {
-      await expect(ok.getByRole("status").first()).toHaveText(/in jama'ah/);
-    } else {
-      await expect(already).toContainText(/already/i);
-    }
+    await expect(ok).toBeVisible();
+    await expect(ok).toContainText(/in jama'ah|Already in the row/);
   });
 
   test("a forged token is rejected", async ({ page }) => {
