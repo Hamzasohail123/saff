@@ -15,7 +15,12 @@ test.describe("design system", () => {
     });
   }
 
-  test("/design full page", async ({ page }) => {
-    await shoot(page, "design-full", "/design?mood=isha", { fullPage: true });
+  test("/offline", async ({ page }) => {
+    await shoot(page, "offline", "/offline");
+  });
+
+  // Lower parts of the gallery: scroll and take more viewport shots (never fullPage).
+  test("/design scrolled", async ({ page }) => {
+    await shoot(page, "design-scroll", "/design?mood=isha", { scrollSteps: 3 });
   });
 });

@@ -25,7 +25,15 @@ test("theme toggle switches dark and light", async ({ page }) => {
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`no console errors or hydration mismatches (${reducedMotion})`, async ({ page }) => {
     const errors: string[] = [];
-    page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()));
+    // Tab-bar routes don't exist until FEAT-002+, so production prefetches of them 404.
+    // TODO(FEAT-002+): delete this allowlist once /home, /squad, /checkin, /rewards, /me exist.
+    const PENDING_TABS = /^\/(home|squad|checkin|rewards|me)$/;
+    page.on("console", (msg) => {
+      if (msg.type() !== "error") return;
+      const url = msg.location().url ? new URL(msg.location().url) : null;
+      if (url && PENDING_TABS.test(url.pathname) && url.searchParams.has("_rsc")) return;
+      errors.push(`${msg.text()} ${msg.location().url}`);
+    });
     page.on("pageerror", (err) => errors.push(err.message));
     await page.emulateMedia({ reducedMotion });
     await page.goto("/design?mood=fajr");

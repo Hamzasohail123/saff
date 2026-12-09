@@ -12,8 +12,11 @@ export async function applyTheme(page: Page, theme: Theme) {
 /**
  * Screenshot the current page in both themes into artifacts/screenshots/<name>-<theme>.png.
  * Navigates to `path` once per theme. Motion is reduced so captures are stable.
+ * Always viewport-only (390x844): full-page captures produce huge images. To cover
+ * lower parts of a page, pass `scrollSteps` to also save <name>-<n>-<theme>.png
+ * after scrolling one viewport at a time.
  */
-export async function shoot(page: Page, name: string, path: string, opts: { fullPage?: boolean } = {}) {
+export async function shoot(page: Page, name: string, path: string, opts: { scrollSteps?: number } = {}) {
   for (const theme of THEMES) {
     await applyTheme(page, theme);
     await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
@@ -24,8 +27,18 @@ export async function shoot(page: Page, name: string, path: string, opts: { full
       (t) => document.documentElement.classList.contains(t) && document.documentElement.dataset.hydrated === "true",
       theme,
     );
-    // Let effects (prayer mood, countdown) settle after hydration
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `artifacts/screenshots/${name}-${theme}.png`, fullPage: opts.fullPage ?? false });
+    // Let effects (prayer mood, countdown) settle after hydration; countdowns render "--" until the clock ticks
+    await page
+      .waitForFunction(() => [...document.querySelectorAll("time[datetime]")].every((t) => t.hasAttribute("aria-label")), undefined, {
+        timeout: 5000,
+      })
+      .catch(() => {});
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `artifacts/screenshots/${name}-${theme}.png`, fullPage: false });
+    for (let step = 1; step <= (opts.scrollSteps ?? 0); step++) {
+      await page.evaluate((n) => window.scrollTo(0, n * window.innerHeight * 0.9), step);
+      await page.waitForTimeout(200);
+      await page.screenshot({ path: `artifacts/screenshots/${name}-${step}-${theme}.png`, fullPage: false });
+    }
   }
 }

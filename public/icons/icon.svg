@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Saff app icon: a crescent over three figures standing in a row. Emerald + lantern gold on midnight. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#020617"/>
+      <stop offset="0.6" stop-color="#0B1120"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FACC15" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#FACC15" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="em" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- stars -->
+  <g fill="#F8FAFC">
+    <circle cx="118" cy="120" r="4"/>
+    <circle cx="392" cy="96" r="3"/>
+    <circle cx="420" cy="196" r="4"/>
+    <circle cx="96" cy="214" r="3"/>
+  </g>
+  <!-- crescent with glow, inside the maskable safe zone -->
+  <circle cx="256" cy="176" r="96" fill="url(#halo)"/>
+  <path d="M286 112a68 68 0 1 0 42 106 56 56 0 1 1-42-106z" fill="#FACC15"/>
+  <!-- three figures shoulder to shoulder -->
+  <g fill="url(#em)">
+    <circle cx="176" cy="288" r="26"/>
+    <path d="M136 384c0-30 18-56 40-56s40 26 40 56z"/>
+    <circle cx="256" cy="280" r="30"/>
+    <path d="M210 384c0-36 21-64 46-64s46 28 46 64z"/>
+    <circle cx="336" cy="288" r="26"/>
+    <path d="M296 384c0-30 18-56 40-56s40 26 40 56z"/>
+  </g>
+  <!-- the row line (prayer rug) -->
+  <rect x="120" y="390" width="272" height="14" rx="7" fill="#FACC15"/>
+</svg>

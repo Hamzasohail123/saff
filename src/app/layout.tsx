@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Amiri, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { RegisterSW } from "@/components/register-sw";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { prayerMoodScript } from "@/lib/prayer-theme";
@@ -28,6 +29,18 @@ export const metadata: Metadata = {
   title: { default: "Saff", template: "%s · Saff" },
   description: "Your squad for jama'ah. Go to the masjid together and keep the row full.",
   applicationName: "Saff",
+  icons: {
+    icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: "Saff", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0B1120",
+  colorScheme: "dark light",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -43,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster position="top-center" />
         </ThemeProvider>
+        <RegisterSW />
       </body>
     </html>
   );
