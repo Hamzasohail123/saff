@@ -9,6 +9,23 @@ export async function applyTheme(page: Page, theme: Theme) {
   await page.emulateMedia({ colorScheme: theme });
 }
 
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "saff-demo-2026";
+export const E2E_DOMAIN = "e2e.saff.test";
+
+/** One tap on the login page's demo switcher ("Leader", "Member", ...). */
+export async function demoLogin(page: Page, role: "Leader" | "Member" | "Parent" | "Ansar" | "Partner") {
+  await page.goto("/login");
+  await page.getByRole("button", { name: `Enter as ${role}` }).click();
+  await page.waitForURL("**/home");
+}
+
+export async function formLogin(page: Page, identifier: string, password: string, next?: string) {
+  await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  await page.getByLabel("Email or username").fill(identifier);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+}
+
 /**
  * Screenshot the current page in both themes into artifacts/screenshots/<name>-<theme>.png.
  * Navigates to `path` once per theme. Motion is reduced so captures are stable.
