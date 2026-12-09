@@ -60,9 +60,15 @@ The container's `saff`/`saff` credentials are local development defaults only. U
 
 Optional, used only by the test and Lighthouse scripts: `PW_PROD` (`1` builds and runs Playwright against `next start`, `start` reuses an existing build), `CHROME_PATH`, `LH_CPU`, `LH_CHROME_FLAGS`, `LH_EXTRA`. They are listed, commented out, at the bottom of `.env.example`.
 
-### Moving to Neon
+### Neon and Vercel (production)
 
-The schema uses `url = env("DATABASE_URL")`, so moving to Neon means changing `DATABASE_URL` to the Neon connection string (with `?sslmode=require`) and running `npx prisma migrate deploy` once, plus `npm run db:seed` if you want the demo data there. No code changes.
+Production runs on Vercel with Neon Postgres (project linked in `.neon`, config in `neon.ts`).
+
+- `DATABASE_URL` is Neon's **pooled** string (host ends in `-pooler`). The app queries through a node-postgres `Pool` and `@prisma/adapter-pg` (`src/lib/db.ts`), with `attachDatabasePool` from `@vercel/functions` so Vercel Fluid compute releases idle connections.
+- `DATABASE_URL_UNPOOLED` is the **direct** string (same host without `-pooler`). Prisma Migrate uses it through `directUrl` in `prisma/schema.prisma`. Locally, set both to the same value.
+- Apply migrations and demo data to Neon: `npx prisma migrate deploy`, then `npm run db:seed` (with both URLs pointing at Neon).
+- Vercel needs these environment variables: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `SESSION_SECRET`, `QR_SECRET`, `RIDE_LINK_SECRET`, `APP_URL` (the deployed URL), `DEMO_MODE`, `DEMO_PASSWORD`. `postinstall` runs `prisma generate`.
+- Smoke test the deployed site (demo login, QR check-in write, forged token): `LIVE_URL=https://your-app.vercel.app npx playwright test -c playwright.live.config.ts`.
 
 ## Demo accounts (judges)
 
