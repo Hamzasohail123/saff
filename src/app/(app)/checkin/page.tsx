@@ -14,6 +14,7 @@ import { requireUser, type CurrentUser } from "@/lib/auth/current-user";
 import { currentSlot, rowMembers, slotRow, type CurrentSlot } from "@/lib/checkin";
 import { isWindowOpen } from "@/lib/checkin-window";
 import { db } from "@/lib/db";
+import { loadFeatures } from "@/lib/features";
 import { formatTime } from "@/lib/format";
 import { checkInPoints } from "@/lib/points";
 import { PRAYER_LABELS, activeChallenge, dateKeyIn, scheduledPrayers, slotClosesAt } from "@/lib/schedule";
@@ -27,17 +28,16 @@ import { ScanIllustration } from "./scan-illustration";
 export const metadata: Metadata = { title: "Check-in" };
 
 export default async function CheckInPage({ searchParams }: PageProps<"/checkin">) {
-  const user = await requireUser();
-  const sp = await searchParams;
+  const [user, sp, f] = await Promise.all([requireUser(), searchParams, loadFeatures()]);
   if (user.activeRole === "LEADER") return <LeaderCheckIn user={user} tab={typeof sp.tab === "string" ? sp.tab : undefined} />;
-  if (user.activeRole === "MEMBER") return <MemberCheckIn user={user} />;
+  if (user.activeRole === "MEMBER") return <MemberCheckIn user={user} school={f.schoolCheckin} />;
   return (
     <PageTransition className="space-y-5">
       <PageHeader title="Check-in" />
       <EmptyState
         icon={<HandHeart />}
         title="Check-in is for the squad"
-        body="Members scan their leader's code at the masjid. Switch role if you're also in a squad."
+        body="Youth scan their leader's code at the masjid. Switch role if you're also in a squad."
       />
     </PageTransition>
   );
@@ -104,7 +104,7 @@ async function LeaderCheckIn({ user, tab }: { user: CurrentUser; tab?: string })
           title="Start a squad first"
           body="Your live code shows up here at every adhan."
           action={
-            <Link href="/squad/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
+            <Link href="/squad/new" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
               <Plus className="size-4" aria-hidden />
               Start a squad
             </Link>
@@ -132,7 +132,7 @@ async function LeaderCheckIn({ user, tab }: { user: CurrentUser; tab?: string })
       {current.open ? (
         <GlassCard className="space-y-1 pt-6">
           <LiveQr squadId={squad.id} prayer={label} />
-          <p className="pt-2 text-center text-sm text-muted-foreground">Squad scans this with their normal camera app.</p>
+          <p className="pt-2 text-center text-base text-muted-foreground">Your squad scans this with their camera app.</p>
         </GlassCard>
       ) : (
         <GlassCard className="flex flex-col items-center gap-3 py-8 text-center">
@@ -140,7 +140,7 @@ async function LeaderCheckIn({ user, tab }: { user: CurrentUser; tab?: string })
             <Lock className="size-7" />
           </div>
           <p className="font-heading text-lg font-bold">The code appears at {label} adhan</p>
-          <p className="max-w-xs text-sm text-muted-foreground">It changes every 30 seconds and works until 20 minutes after iqamah.</p>
+          <p className="max-w-xs text-base text-muted-foreground">It changes every 30 seconds and works until 20 minutes after iqamah.</p>
         </GlassCard>
       )}
       <LiveList row={row} capacity={people.length} />
@@ -161,22 +161,18 @@ async function LeaderCheckIn({ user, tab }: { user: CurrentUser; tab?: string })
             value: "rollcall",
             label: (
               <>
-                Roll call <span className="tabular-nums opacity-80">· {row.length}/{people.length}</span>
+                Roll call{" "}
+                <span className="tabular-nums opacity-80">
+                  · {row.length}/{people.length}
+                </span>
               </>
             ),
             content: (
               <div className="space-y-3">
-                <p className="glass rounded-2xl px-4 py-2.5 text-sm text-muted-foreground">
-                  {current.open || current.started
-                    ? `No phone? Tick who's standing in the row for ${label}.`
-                    : `Roll call opens at ${label} adhan.`}
+                <p className="glass rounded-2xl px-4 py-2.5 text-base text-muted-foreground">
+                  {current.open || current.started ? `No phone? Tick who's standing in the row for ${label}.` : `Roll call opens at ${label} adhan.`}
                 </p>
-                <RollCall
-                  slotId={current.slot.id}
-                  members={people}
-                  present={row.map((r) => r.user.id)}
-                  enabled={current.open || current.started}
-                />
+                <RollCall slotId={current.slot.id} members={people} present={row.map((r) => r.user.id)} enabled={current.open || current.started} />
               </div>
             ),
           },
@@ -220,7 +216,7 @@ function LiveList({ row, capacity }: { row: Awaited<ReturnType<typeof slotRow>>;
   );
 }
 
-async function MemberCheckIn({ user }: { user: CurrentUser }) {
+async function MemberCheckIn({ user, school }: { user: CurrentUser; school: boolean }) {
   const squad = await getMySquad(user);
   if (!squad) {
     return (
@@ -229,9 +225,9 @@ async function MemberCheckIn({ user }: { user: CurrentUser }) {
         <EmptyState
           icon={<UsersRound />}
           title="Join a squad first"
-          body="Grab the code from your imam or squad leader. Then you scan in at the masjid."
+          body="Get the code from your squad leader. Then you scan in at the masjid."
           action={
-            <Link href="/home" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
+            <Link href="/home" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
               Enter a code
             </Link>
           }
@@ -264,20 +260,18 @@ async function MemberCheckIn({ user }: { user: CurrentUser }) {
               <CheckCircle2 className="size-5" aria-hidden />
               You&apos;re in the row for {PRAYER_LABELS[current!.slot.prayer]}
             </p>
-            <p className="text-sm text-muted-foreground">+{mineNow.points} points. See you at the next one.</p>
+            <p className="text-base text-muted-foreground">+{mineNow.points} points. See you at the next one.</p>
           </div>
         ) : (
           <div className="space-y-1">
-            <p className="font-heading text-lg font-bold">Scan the code on your leader&apos;s phone with your camera</p>
-            <p className="text-sm text-muted-foreground">
-              Open your normal camera app and point it at the code. The link brings you straight back here.
-            </p>
+            <p className="font-heading text-lg font-bold">Check in: scan the code on your leader&apos;s phone</p>
+            <p className="text-base text-muted-foreground">Open your camera app and point it at the code. The link brings you back here.</p>
           </div>
         )}
         {squad.isDemo && !(mineNow && !mineNow.removedAt) && (
           <div className="space-y-2 border-t border-border pt-4">
             <DemoScanButton enabled={!!current?.open} />
-            <p className="text-xs text-muted-foreground">
+            <p data-small-label className="text-xs text-muted-foreground">
               {current?.open ? "Testing on one phone? This fetches the leader's live code for you." : "Ask the leader to open the demo window first."}
             </p>
           </div>
@@ -287,7 +281,7 @@ async function MemberCheckIn({ user }: { user: CurrentUser }) {
       <GlassCard className="space-y-3 p-4">
         <h3 className="px-1 font-heading text-base font-bold">Today</h3>
         {todays.length === 0 ? (
-          <p className="px-1 text-sm text-muted-foreground">No squad prayers on the schedule today.</p>
+          <p className="px-1 text-base text-muted-foreground">No squad prayers on the schedule today.</p>
         ) : (
           <ul className="space-y-2" aria-label="Today's prayers">
             {todays.map((s) => {
@@ -302,7 +296,7 @@ async function MemberCheckIn({ user }: { user: CurrentUser }) {
                     <span className="block text-xs text-muted-foreground tabular-nums">Iqamah {t(s.iqamahAt)}</span>
                   </span>
                   {mine ? (
-                    <PointsPill points={mine.points} variant="delta" size="sm" label="in jama'ah" />
+                    <PointsPill points={mine.points} variant="delta" size="sm" label="prayed together" />
                   ) : open ? (
                     <span className="text-xs font-bold text-emerald">Open now</span>
                   ) : past ? (
@@ -317,19 +311,21 @@ async function MemberCheckIn({ user }: { user: CurrentUser }) {
         )}
       </GlassCard>
 
-      <Link
-        href="/checkin/school"
-        className="glass flex min-h-16 items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99]"
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald/12 text-emerald" aria-hidden>
-          <GraduationCap className="size-6" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Prayed at school or uni?</span>
-          <span className="block text-xs text-muted-foreground">Dhuhr or Asr in your prayer room · +5, confirmed by your MSA lead</span>
-        </span>
-        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
-      </Link>
+      {school && (
+        <Link
+          href="/checkin/school"
+          className="glass flex min-h-16 items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99]"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald/12 text-emerald" aria-hidden>
+            <GraduationCap className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Prayed at school or uni?</span>
+            <span className="block text-xs text-muted-foreground">Dhuhr or Asr in your prayer room · +5, confirmed by your MSA lead</span>
+          </span>
+          <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
     </PageTransition>
   );
 }

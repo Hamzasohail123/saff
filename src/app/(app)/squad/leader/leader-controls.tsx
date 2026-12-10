@@ -22,11 +22,11 @@ export interface BonusMember {
 }
 
 /** Tap a name → category → 2/4/6/8/10 → optional note. Or excuse privately. */
-export function BonusRoster({ members, cap }: { members: BonusMember[]; cap: number }) {
+export function BonusRoster({ members, cap, bonusEnabled }: { members: BonusMember[]; cap: number; bonusEnabled: boolean }) {
   const [open, setOpen] = useState<BonusMember | null>(null);
   return (
     <>
-      <ul className="glass divide-y divide-border overflow-hidden rounded-3xl" aria-label="Award a bonus">
+      <ul className="glass divide-y divide-border overflow-hidden rounded-3xl" aria-label={bonusEnabled ? "Award a bonus" : "Excuse a day"}>
         {members.map((m) => (
           <li key={m.id}>
             <button
@@ -37,12 +37,15 @@ export function BonusRoster({ members, cap }: { members: BonusMember[]; cap: num
               <Avatar seed={m.avatarSeed} name="" size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{m.name}</span>
-                <span className="block text-xs text-muted-foreground tabular-nums">
-                  {m.excusedToday ? "Excused today · " : ""}
-                  {m.bonusToday > 0 ? `+${m.bonusToday} of ${cap} bonus today` : `Up to ${cap} bonus today`}
+                <span className="block text-sm text-muted-foreground tabular-nums">
+                  {bonusEnabled
+                    ? `${m.excusedToday ? "Excused today · " : ""}${m.bonusToday > 0 ? `+${m.bonusToday} of ${cap} bonus today` : `Up to ${cap} bonus today`}`
+                    : m.excusedToday
+                      ? "Excused today"
+                      : "In the row"}
                 </span>
               </span>
-              <span className="text-sm font-semibold text-emerald">Award</span>
+              <span className="text-sm font-semibold text-emerald">{bonusEnabled ? "Award" : "Excuse"}</span>
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
             </button>
           </li>
@@ -50,15 +53,16 @@ export function BonusRoster({ members, cap }: { members: BonusMember[]; cap: num
       </ul>
       <Drawer open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         <DrawerContent className="mx-auto w-full max-w-[430px] rounded-t-[28px] border-border bg-surface">
-          {open && <BonusSheet key={open.id} member={open} cap={cap} onDone={() => setOpen(null)} />}
+          {open && <BonusSheet key={open.id} member={open} cap={cap} bonusEnabled={bonusEnabled} onDone={() => setOpen(null)} />}
         </DrawerContent>
       </Drawer>
     </>
   );
 }
 
-function BonusSheet({ member, cap, onDone }: { member: BonusMember; cap: number; onDone: () => void }) {
-  const [mode, setMode] = useState<"bonus" | "excuse">("bonus");
+function BonusSheet({ member, cap, bonusEnabled, onDone }: { member: BonusMember; cap: number; bonusEnabled: boolean; onDone: () => void }) {
+  // With bonus points switched off, the sheet is only the private excuse tool
+  const [mode, setMode] = useState<"bonus" | "excuse">(bonusEnabled ? "bonus" : "excuse");
   const [category, setCategory] = useState<Category | null>(null);
   const [points, setPoints] = useState<number | null>(null);
   const [note, setNote] = useState("");
@@ -99,34 +103,38 @@ function BonusSheet({ member, cap, onDone }: { member: BonusMember; cap: number;
         <Avatar seed={member.avatarSeed} name="" size="md" />
         <div className="min-w-0 flex-1">
           <DrawerTitle className="font-heading text-xl font-extrabold">{member.name}</DrawerTitle>
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {left > 0 ? `${left} of ${cap} bonus pts left today` : `Today's bonus cap reached (${cap} pts)`}
-          </p>
+          {bonusEnabled && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {left > 0 ? `${left} of ${cap} bonus pts left today` : `Today's bonus cap reached (${cap} pts)`}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-full bg-foreground/6 p-1" role="radiogroup" aria-label="What are you doing?">
-        {(
-          [
-            ["bonus", "Award bonus"],
-            ["excuse", "Excuse privately"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={mode === value}
-            onClick={() => setMode(value)}
-            className={cn(
-              "min-h-11 rounded-full text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              mode === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {bonusEnabled && (
+        <div className="grid grid-cols-2 gap-2 rounded-full bg-foreground/6 p-1" role="radiogroup" aria-label="What are you doing?">
+          {(
+            [
+              ["bonus", "Award bonus"],
+              ["excuse", "Excuse privately"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={mode === value}
+              onClick={() => setMode(value)}
+              className={cn(
+                "min-h-11 rounded-full text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                mode === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === "bonus" ? (
         <>
@@ -161,7 +169,15 @@ function BonusSheet({ member, cap, onDone }: { member: BonusMember; cap: number;
             <legend className="mb-2 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">How many points?</legend>
             <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Points">
               {BONUS_VALUES.map((v) => (
-                <button key={v} type="button" role="radio" aria-checked={points === v} aria-label={`+${v}`} onClick={() => setPoints(v)} className={chip(points === v)}>
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={points === v}
+                  aria-label={`+${v}`}
+                  onClick={() => setPoints(v)}
+                  className={chip(points === v)}
+                >
                   +{v}
                 </button>
               ))}
@@ -191,7 +207,7 @@ function BonusSheet({ member, cap, onDone }: { member: BonusMember; cap: number;
         <>
           <p className="flex gap-2 rounded-2xl bg-foreground/6 p-3 text-sm text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald" aria-hidden />
-            Ill, travelling, exams? An excused day doesn&apos;t break his streak. Only you see the reason.
+            Ill, travelling, exams? An excused day doesn&apos;t break their streak. Only you see the reason.
           </p>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Which day">
             {(["today", "yesterday"] as const).map((d) => (

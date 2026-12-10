@@ -10,6 +10,7 @@ import { AutoRefresh } from "@/hooks/use-auto-refresh";
 import { requireUser } from "@/lib/auth/current-user";
 import { rowMembers } from "@/lib/checkin";
 import { db } from "@/lib/db";
+import { loadFeatures } from "@/lib/features";
 import { forfeitByTitle } from "@/lib/forfeits";
 import { dailyBonusCap } from "@/lib/points";
 import { triggerLabel } from "@/lib/rewards";
@@ -25,7 +26,7 @@ export const metadata: Metadata = { title: "Leader dashboard" };
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default async function LeaderDashboardPage() {
-  const user = await requireUser("LEADER");
+  const [user, f] = await Promise.all([requireUser("LEADER"), loadFeatures()]);
   const squad = await getLedSquad(user.id);
   if (!squad) {
     return (
@@ -34,9 +35,9 @@ export default async function LeaderDashboardPage() {
         <EmptyState
           icon={<UsersRound />}
           title="Start a squad first"
-          body="Bonuses, approvals and roll call live here once your squad is set up."
+          body="Approvals and roll call live here once your squad is set up."
           action={
-            <Link href="/squad/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
+            <Link href="/squad/new" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
               <Plus className="size-4" aria-hidden />
               Start a squad
             </Link>
@@ -50,18 +51,22 @@ export default async function LeaderDashboardPage() {
   const cap = dailyBonusCap(scheduledPrayers(squad, activeChallenge(squad.challenges, today), today));
   const [members, bonusToday, excusedToday, forfeits, school, pledges] = await Promise.all([
     rowMembers(squad.id),
-    db.bonusAward.groupBy({ by: ["userId"], where: { squadId: squad.id, date: today }, _sum: { points: true } }),
+    f.bonusPoints ? db.bonusAward.groupBy({ by: ["userId"], where: { squadId: squad.id, date: today }, _sum: { points: true } }) : [],
     db.excuse.findMany({ where: { squadId: squad.id, date: today }, select: { userId: true } }),
-    db.forfeit.findMany({
-      where: { squadId: squad.id, status: "DONE_BY_MEMBER" },
-      include: { user: { select: { name: true, avatarSeed: true } }, slot: { select: { date: true, prayer: true } } },
-      orderBy: { slot: { adhanAt: "desc" } },
-    }),
-    db.schoolCheckInRequest.findMany({
-      where: { squadId: squad.id, status: "PENDING", date: today },
-      include: { user: { select: { name: true, avatarSeed: true } } },
-      orderBy: { createdAt: "asc" },
-    }),
+    f.forfeits
+      ? db.forfeit.findMany({
+          where: { squadId: squad.id, status: "DONE_BY_MEMBER" },
+          include: { user: { select: { name: true, avatarSeed: true } }, slot: { select: { date: true, prayer: true } } },
+          orderBy: { slot: { adhanAt: "desc" } },
+        })
+      : [],
+    f.schoolCheckin
+      ? db.schoolCheckInRequest.findMany({
+          where: { squadId: squad.id, status: "PENDING", date: today },
+          include: { user: { select: { name: true, avatarSeed: true } } },
+          orderBy: { createdAt: "asc" },
+        })
+      : [],
     db.pledge.findMany({
       where: { squadId: squad.id, status: "PENDING_APPROVAL" },
       include: { giver: { select: { name: true, businessName: true } } },
@@ -71,6 +76,7 @@ export default async function LeaderDashboardPage() {
   const bonusBy = new Map(bonusToday.map((b) => [b.userId, b._sum.points ?? 0]));
   const excused = new Set(excusedToday.map((e) => e.userId));
   const approvals = forfeits.length + school.length + pledges.length;
+  const approvalsTitle = f.forfeits || f.schoolCheckin ? "Approvals" : "Gifts to approve";
 
   return (
     <PageTransition className="space-y-6">
@@ -87,14 +93,14 @@ export default async function LeaderDashboardPage() {
       <section className="space-y-3" aria-labelledby="approvals">
         {approvals === 0 ? (
           <GlassCard className="space-y-1">
-            <SectionTitle id="approvals">Approvals</SectionTitle>
-            <p className="text-sm text-muted-foreground">All clear. Nothing waiting on you.</p>
+            <SectionTitle id="approvals">{approvalsTitle}</SectionTitle>
+            <p className="text-base text-muted-foreground">All clear. Nothing waiting on you.</p>
           </GlassCard>
         ) : (
           <GlassCard className="space-y-3 p-3" data-testid="approvals">
             <div className="px-2 pt-1">
               <SectionTitle id="approvals" count={approvals}>
-                Approvals
+                {approvalsTitle}
               </SectionTitle>
             </div>
             <ul className="space-y-2">
@@ -136,13 +142,13 @@ export default async function LeaderDashboardPage() {
                   </span>
                   <span className="min-w-0 flex-1 basis-52">
                     <span className="block leading-snug font-semibold">{p.description}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-sm text-muted-foreground">
                       {p.giver.businessName ?? p.giver.name}
                       {p.anonymous ? " (anonymous)" : ""} · {triggerLabel(p)}
                     </span>
                   </span>
                   <div className="ml-auto">
-                    <DecidePledgeButtons pledgeId={p.id} label={`pledge: ${p.description}`} />
+                    <DecidePledgeButtons pledgeId={p.id} label={`gift: ${p.description}`} />
                   </div>
                 </li>
               ))}
@@ -154,13 +160,16 @@ export default async function LeaderDashboardPage() {
       <section className="space-y-3" aria-labelledby="bonus">
         <div className="space-y-1 px-1">
           <SectionTitle id="bonus" icon={<Sparkles className="size-4 text-gold" aria-hidden />}>
-            Award a bonus
+            {f.bonusPoints ? "Award a bonus" : "Excuse a day (private)"}
           </SectionTitle>
-          <p className="text-sm text-muted-foreground">
-            Quran, helping out, a friend brought along. Up to {cap} bonus pts each today, so jama&apos;ah stays the main thing.
+          <p className="text-base text-muted-foreground">
+            {f.bonusPoints
+              ? `Quran, helping out, a friend brought along. Up to ${cap} bonus pts each today, so praying together stays the main thing.`
+              : "Ill, travelling or exams? An excused day keeps their streak. Only you see why."}
           </p>
         </div>
         <BonusRoster
+          bonusEnabled={f.bonusPoints}
           cap={cap}
           members={members.map((m) => ({
             id: m.user.id,
@@ -193,7 +202,7 @@ function Tool({ href, icon, label }: { href: string; icon: ReactNode; label: str
   return (
     <Link
       href={href}
-      className="glass flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"
+      className="glass flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2 text-center text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"
     >
       {icon}
       {label}

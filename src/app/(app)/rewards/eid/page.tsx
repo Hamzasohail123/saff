@@ -9,6 +9,7 @@ import { GlassCard } from "@/components/saff/glass-card";
 import { PageTransition } from "@/components/saff/page-transition";
 import { requireUser, type CurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { loadFeatures } from "@/lib/features";
 import { giverDisplayName, giverPledgeView, KIND_LABELS, shortDate } from "@/lib/rewards";
 import { loadSquadRewards, rewardsFor, type EidInfo, type SquadRewards } from "@/lib/rewards-data";
 import { connectedSquadIds, getMySquad } from "@/lib/squads";
@@ -21,7 +22,7 @@ import { Certificate } from "./eid-controls";
 export const metadata: Metadata = { title: "Eid Day" };
 
 export default async function EidPage({ searchParams }: PageProps<"/rewards/eid">) {
-  const [user, sp] = await Promise.all([requireUser(), searchParams]);
+  const [user, sp, f] = await Promise.all([requireUser(), searchParams, loadFeatures()]);
   // The preview is a view-only demo aid; loadSquadRewards also ignores it outside demo squads
   const preview = user.isDemo && sp.preview === "1";
 
@@ -49,7 +50,7 @@ export default async function EidPage({ searchParams }: PageProps<"/rewards/eid"
     else
       body = (
         <div className="space-y-6">
-          {user.activeRole === "PARENT" && <ParentEid user={user} />}
+          {f.parentRole && user.activeRole === "PARENT" && <ParentEid user={user} />}
           <GiverEid user={user} loaded={loaded} />
         </div>
       );
@@ -73,7 +74,7 @@ export default async function EidPage({ searchParams }: PageProps<"/rewards/eid"
           <FlaskConical className="size-5 shrink-0 text-gold" aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-bold">Demo: Preview Eid Day</span>
-            <span className="block text-xs text-muted-foreground">See the Eid screen today. Nothing real is handed out.</span>
+            <span className="block text-sm text-muted-foreground">See the Eid screen today. Nothing real is handed out.</span>
           </span>
           <span
             aria-hidden
