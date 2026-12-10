@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { flags, ridesOn } from "./flags";
 import { applyTheme, demoLogin, THEMES, type Theme } from "./helpers";
 // WCAG AA for text drawn straight on the Night to Dawn sky. axe (and so Lighthouse) marks
 // text over gradients as "incomplete", so this measures it from pixels: record every text
@@ -120,9 +121,12 @@ async function auditPage(page: Page, path: string, theme: Theme, mood: Mood) {
 }
 const SCREENS: { role: "Member" | "Leader" | "Parent" | null; paths: string[] }[] = [
   { role: null, paths: ["/login", "/signup"] },
-  { role: "Member", paths: ["/home", "/squad", "/squad?tab=leaderboard", "/squad?tab=versus", "/rewards", "/rewards/eid", "/wall", "/me"] },
+  {
+    role: "Member",
+    paths: ["/home", "/squad", "/squad?tab=leaderboard", ...(flags.squadVsSquad ? ["/squad?tab=versus"] : []), "/rewards", "/rewards/eid", "/wall", "/me"],
+  },
   { role: "Leader", paths: ["/home", "/checkin", "/squad/leader"] },
-  { role: "Parent", paths: ["/home", "/rides"] },
+  ...(ridesOn ? [{ role: "Parent" as const, paths: ["/home", "/rides"] }] : []),
 ];
 for (const theme of THEMES) {
   test(`text on the sky passes AA in every mood (${theme})`, async ({ page }) => {

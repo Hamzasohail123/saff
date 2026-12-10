@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { flags } from "./flags";
 import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled, settle } from "./helpers";
 
 try {
@@ -42,16 +43,23 @@ test("certificate: PNG for the member, guardian and leader; 404 for anyone else"
   const { yusuf } = await people();
   const url = `/api/certificate/${yusuf.id}`;
 
-  for (const role of ["Member", "Parent", "Leader"] as const) {
-    await demoLogin(page, role);
+  // The guardian keeps access even with the Parent role off (log in with the form then)
+  for (const role of ["Youth", "Parent", "Leader"] as const) {
+    if (role === "Parent" && !flags.parentRole) {
+      await formLogin(page, "parent@demo.saff.app", DEMO_PASSWORD);
+      await page.waitForURL("**/home");
+    } else await demoLogin(page, role);
     const res = await page.request.get(url);
     expect(res.status(), role).toBe(200);
     expect(res.headers()["content-type"]).toBe("image/png");
     expect((await res.body()).subarray(1, 4).toString()).toBe("PNG");
   }
 
-  for (const role of ["Ansar", "Partner"] as const) {
-    await demoLogin(page, role);
+  for (const role of ["Supporter", "Partner"] as const) {
+    if (role === "Partner" && !flags.partnerRole) {
+      await formLogin(page, "partner@demo.saff.app", DEMO_PASSWORD);
+      await page.waitForURL("**/home");
+    } else await demoLogin(page, role);
     expect((await page.request.get(url)).status(), role).toBe(404);
   }
   // Another squad's leader
@@ -64,9 +72,9 @@ test("certificate: PNG for the member, guardian and leader; 404 for anyone else"
   await anon.close();
 });
 
-test("Eid Day: the Ansar taps Given seeing only counts; the leader hands a reward over", async ({ page }) => {
+test("Eid Day: the Supporter taps Given seeing only counts; the leader hands a reward over", async ({ page }) => {
   const { youth, squad } = await people();
-  await demoLogin(page, "Ansar");
+  await demoLogin(page, "Supporter");
   await gotoSettled(page, "/rewards/eid?preview=1");
   const card = page.getByTestId("giver-eid-pledge").filter({ hasText: "A box of Medjool dates at 7 days" });
   await expect(card.getByTestId("giver-earned")).toHaveText(/^\d+ of \d+ earned your gift$/);
@@ -86,7 +94,7 @@ test("Eid Day: the Ansar taps Given seeing only counts; the leader hands a rewar
 
 test("thank-you wall thanks Al-Noor Grill and never names a youth", async ({ page }) => {
   const { youth } = await people();
-  for (const role of ["Member", "Partner"] as const) {
+  for (const role of flags.partnerRole ? (["Youth", "Partner"] as const) : (["Youth", "Supporter"] as const)) {
     await demoLogin(page, role);
     await gotoSettled(page, "/wall");
     const wall = page.getByTestId("wall");

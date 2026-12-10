@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
+import { flags } from "./flags";
 import { demoLogin, gotoSettled } from "./helpers";
 
 try {
@@ -38,7 +39,7 @@ test.afterAll(async () => {
   await db.$disconnect();
 });
 
-test("P0 judge loop: going → scan → celebration → leaderboard → comeback → khidmah → bonus", async ({ page, browser }) => {
+test("P0 judge loop: going → scan → celebration → leaderboard (+ comeback, khidmah, bonus when switched on)", async ({ page, browser }) => {
   test.setTimeout(120_000);
 
   // Leader: the squad shows, open the demo window
@@ -51,18 +52,22 @@ test("P0 judge loop: going → scan → celebration → leaderboard → comeback
   await expect(page.getByTestId("live-qr")).toBeVisible();
 
   // Member (Yusuf): I'm going
-  await demoLogin(page, "Member");
+  await demoLogin(page, "Youth");
   const walk = page.getByRole("button", { name: "I'm going · Walk" });
   if (await walk.isVisible()) await walk.click();
   await expect(page.getByRole("button", { name: "Going · Walk" })).toBeVisible();
 
   const before = await myPoints(page);
   // Comeback card is private to Yusuf and names nobody
-  const comeback = page.getByTestId("comeback-text");
-  await expect(comeback).toHaveText(COMEBACK);
-  const names = (await squad()).members.map((m) => m.user.name.split(" ")[0]);
-  const text = (await comeback.textContent())!;
-  for (const n of names) expect(text).not.toContain(n);
+  if (flags.comeback) {
+    const comeback = page.getByTestId("comeback-text");
+    await expect(comeback).toHaveText(COMEBACK);
+    const names = (await squad()).members.map((m) => m.user.name.split(" ")[0]);
+    const text = (await comeback.textContent())!;
+    for (const n of names) expect(text).not.toContain(n);
+  } else {
+    await expect(page.getByTestId("comeback")).toHaveCount(0);
+  }
 
   // Demo scan → celebration
   await gotoSettled(page, "/checkin");
@@ -86,12 +91,17 @@ test("P0 judge loop: going → scan → celebration → leaderboard → comeback
   // Khidmah: pick Chief Shoe Officer on Home, mark it done
   await gotoSettled(page, "/home");
   const card = page.getByTestId("forfeit-card");
-  await expect(card).toContainText("Pick a khidmah");
-  await card.getByRole("radio", { name: /Chief Shoe Officer/ }).click();
-  await card.getByRole("button", { name: "I'll do it" }).click();
-  await expect(card.getByRole("button", { name: "Done it" })).toBeVisible();
-  await card.getByRole("button", { name: "Done it" }).click();
-  await expect(card).toContainText("Waiting for Bilal to confirm");
+  if (flags.forfeits) {
+    await expect(card).toContainText("Pick a khidmah");
+    await card.getByRole("radio", { name: /Chief Shoe Officer/ }).click();
+    await card.getByRole("button", { name: "I'll do it" }).click();
+    await expect(card.getByRole("button", { name: "Done it" })).toBeVisible();
+    await card.getByRole("button", { name: "Done it" }).click();
+    await expect(card).toContainText("Waiting for Bilal to confirm");
+  } else {
+    // With forfeits off, a missed prayer simply shows nothing
+    await expect(card).toHaveCount(0);
+  }
 
   // Another member sees no comeback card and no forfeit of Yusuf's
   const other = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -101,19 +111,27 @@ test("P0 judge loop: going → scan → celebration → leaderboard → comeback
   await expect(op.getByTestId("leaderboard")).toBeVisible();
   await expect(op.getByTestId("comeback")).toHaveCount(0);
   await expect(op.getByTestId("leaderboard")).not.toContainText(/miss|khidmah|Shoe/i);
-  await gotoSettled(op, "/squad?tab=versus");
-  await expect(op.getByTestId("squad-vs-squad")).toContainText("Dearborn Dawn Squad");
-  await expect(op.getByTestId("squad-vs-squad")).not.toContainText("Yusuf");
+  if (flags.squadVsSquad) {
+    await gotoSettled(op, "/squad?tab=versus");
+    await expect(op.getByTestId("squad-vs-squad")).toContainText("Dearborn Dawn Squad");
+    await expect(op.getByTestId("squad-vs-squad")).not.toContainText("Yusuf");
+  }
   await other.close();
 
   // Leader confirms the khidmah and awards Quran in the masjid +4
   await demoLogin(page, "Leader");
   await gotoSettled(page, "/squad/leader");
-  await page.getByRole("button", { name: "Confirm Yusuf Khan's khidmah" }).click();
-  await expect(page.getByText("Yusuf's Chief Shoe Officer is confirmed")).toBeVisible();
   const s = await squad();
   const yusufId = s.members.find((m) => m.user.email === "member@demo.saff.app")!.userId;
-  await expect.poll(async () => (await db.forfeit.findFirst({ where: { userId: yusufId } }))?.status).toBe("CONFIRMED");
+  if (flags.forfeits) {
+    await page.getByRole("button", { name: "Confirm Yusuf Khan's khidmah" }).click();
+    await expect(page.getByText("Yusuf's Chief Shoe Officer is confirmed")).toBeVisible();
+    await expect.poll(async () => (await db.forfeit.findFirst({ where: { userId: yusufId } }))?.status).toBe("CONFIRMED");
+  }
+  if (!flags.bonusPoints) {
+    await expect(page.getByRole("list", { name: "Award a bonus" })).toHaveCount(0);
+    return;
+  }
 
   const roster = page.getByRole("list", { name: "Award a bonus" });
   await roster.getByRole("button", { name: /Yusuf Khan/ }).click();

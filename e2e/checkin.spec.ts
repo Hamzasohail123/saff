@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { signToken } from "../src/lib/qr-token";
+import { flags } from "./flags";
 import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled } from "./helpers";
 
 try {
@@ -133,6 +134,7 @@ test.describe.serial("QR check-in", () => {
   });
 
   test("school prayer room: member requests, the MSA lead confirms for 5 points", async ({ page, browser }) => {
+    test.skip(!flags.schoolCheckin, "FEATURE_SCHOOL_CHECKIN off");
     // Yusuf asks for Asr at school
     await demoLogin(page, "Member");
     await gotoSettled(page, "/checkin/school");

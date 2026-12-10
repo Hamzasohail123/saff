@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Browser } from "@playwright/test";
 import { signToken } from "../src/lib/qr-token";
+import { flags } from "./flags";
 import { E2E_DOMAIN, demoLogin, gotoSettled, settle } from "./helpers";
 
 /**
@@ -148,7 +149,7 @@ test("fresh squad: create → join → going → QR scan → points/streak/row �
   const other = await mobile(browser);
   await demoLogin(other.page, "Leader");
   expect((await other.page.request.get(`/api/squads/${squad.id}/qr`)).status()).toBe(403);
-  await demoLogin(other.page, "Member");
+  await demoLogin(other.page, "Youth");
   const fresh = (await (await page.request.get(`/api/squads/${squad.id}/qr`)).json()).token as string;
   await gotoSettled(other.page, `/c?t=${encodeURIComponent(fresh)}`);
   await expect(other.page.getByTestId("checkin-failure")).toHaveAttribute("data-reason", "not-member");
@@ -157,7 +158,11 @@ test("fresh squad: create → join → going → QR scan → points/streak/row �
   expect((await anon.request.get(`http://localhost:3100/api/squads/${squad.id}/qr`, { maxRedirects: 0 })).status()).not.toBe(200);
   await anon.close();
 
-  // 9. Leader awards a bonus; the teen's total rises by exactly that
+  // 9. Leader awards a bonus (when switched on); the teen's total rises by exactly that
+  if (!flags.bonusPoints) {
+    await teen.ctx.close();
+    return;
+  }
   await gotoSettled(page, "/squad/leader");
   await page.getByRole("list", { name: "Award a bonus" }).getByRole("button", { name: /Zain Tester/ }).click();
   await page.getByRole("radio", { name: /Helped in the masjid/ }).click();

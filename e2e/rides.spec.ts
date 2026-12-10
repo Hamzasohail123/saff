@@ -1,7 +1,10 @@
 import { PrismaClient, type Ride } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { signRideLinkToken } from "../src/lib/ride-link-token";
+import { ridesOn } from "./flags";
 import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled, settle } from "./helpers";
+
+test.skip(!ridesOn, "FEATURE_RIDES and FEATURE_PARENT_ROLE needed");
 
 try {
   process.loadEnvFile?.(".env");

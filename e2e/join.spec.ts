@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
+import { flags } from "./flags";
 import { DEMO_PASSWORD, demoLogin, E2E_DOMAIN, formLogin, gotoSettled } from "./helpers";
 
 try {
@@ -104,7 +105,8 @@ test.describe("join by invite", () => {
     await expect(page.getByText("You're already in this squad")).toBeVisible();
   });
 
-  test("an under-13 is told to ask a parent and gets no join button", async ({ page }) => {
+  test("an under-13 is told to ask a parent and gets no join button (Parent role on)", async ({ page }) => {
+    test.skip(!flags.parentRole, "FEATURE_PARENT_ROLE off: covered in auth.spec");
     await formLogin(page, "omar.k", DEMO_PASSWORD);
     await page.waitForURL("**/home");
     await page.goto(`/join/${CODE}`);
@@ -133,6 +135,7 @@ test.describe("join by invite", () => {
 });
 
 test.describe("parent adds a child", () => {
+  test.skip(!flags.parentRole, "FEATURE_PARENT_ROLE off");
   test("child account joins with guardian consent and logs in by username", async ({ page }) => {
     const username = `e2e.kid${stamp}`;
     await demoLogin(page, "Parent");

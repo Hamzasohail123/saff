@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { flags, ridesOn } from "./flags";
 import { demoLogin, gotoSettled } from "./helpers";
 
 try {
@@ -16,10 +17,10 @@ test.afterAll(async () => {
 });
 
 test("Me: stats, avatar reroll, theme toggle, links and log out", async ({ page }) => {
-  await demoLogin(page, "Member");
+  await demoLogin(page, "Youth");
   await gotoSettled(page, "/me");
   await expect(page.getByRole("heading", { level: 1, name: "Yusuf Khan" })).toBeVisible();
-  await expect(page.getByTestId("me-stats")).toContainText("in jama'ah");
+  await expect(page.getByTestId("me-stats")).toContainText("prayed together");
   await expect(page.getByRole("navigation", { name: "Your stuff" }).getByRole("link", { name: /Rewards/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Your children/ })).toHaveCount(0);
 
@@ -43,11 +44,13 @@ test("Me: stats, avatar reroll, theme toggle, links and log out", async ({ page 
 });
 
 test("Me: a parent gets children and rides links, a leader the dashboard", async ({ page }) => {
-  await demoLogin(page, "Parent");
-  await gotoSettled(page, "/me");
-  await expect(page.getByRole("link", { name: /Your children/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Saath Chalo rides/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Switch role/ })).toBeVisible();
+  if (flags.parentRole) {
+    await demoLogin(page, "Parent");
+    await gotoSettled(page, "/me");
+    await expect(page.getByRole("link", { name: /Your children/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Saath Chalo rides/ })).toHaveCount(ridesOn ? 1 : 0);
+    await expect(page.getByRole("link", { name: /Switch role/ })).toBeVisible();
+  }
   await demoLogin(page, "Leader");
   await gotoSettled(page, "/me");
   await expect(page.getByRole("link", { name: /Leader dashboard/ })).toBeVisible();
