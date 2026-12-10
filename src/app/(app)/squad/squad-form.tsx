@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Clock3, MapPin, Minus, MoonStar, Plus, Sparkles, UsersRound } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Check, ChevronDown, Clock3, MapPin, Minus, MoonStar, Plus, Settings2, Sparkles, UsersRound } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useActionState, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { toast } from "sonner";
@@ -63,126 +63,119 @@ export const NEW_SQUAD_DEFAULTS: SquadFormValues = {
   challengeTaraweeh: true,
 };
 
-const STEPS = [
-  { title: "Name your squad", icon: UsersRound },
-  { title: "Where you meet", icon: MapPin },
-  { title: "Prayer times", icon: Clock3 },
-  { title: "Iqamah times", icon: Clock3 },
-  { title: "Which prayers count", icon: Check },
-  { title: "Ramadan challenge", icon: MoonStar },
+/** The Advanced sections, in the order the server's `step` numbers them (1 = where, 2..5 below). */
+const ADVANCED = [
+  { step: 1, title: "City and masjid location", icon: MapPin },
+  { step: 2, title: "Prayer times", icon: Clock3 },
+  { step: 3, title: "Iqamah times", icon: Clock3 },
+  { step: 4, title: "Which prayers count", icon: Check },
+  { step: 5, title: "Ramadan challenge", icon: MoonStar },
 ] as const;
 
 type Action = (prev: SquadFormState, formData: FormData) => Promise<SquadFormState>;
 
-/** Create (stepper) or edit (all sections stacked) a squad. Every value lives in state and posts via hidden inputs. */
+/**
+ * Create or edit a squad. Only name, masjid and meeting point are on show; prayer times
+ * are filled in with sensible defaults, and everything else sits in a collapsed "Advanced".
+ * Every value lives in state and posts via hidden inputs.
+ */
 export function SquadForm({ mode, action, initial }: { mode: "create" | "edit"; action: Action; initial: SquadFormValues }) {
   const [v, setV] = useState<SquadFormValues>(initial);
-  const [step, setStep] = useState(0);
-  const [dir, setDir] = useState(1);
+  const [advanced, setAdvanced] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const reduce = useReducedMotion();
 
   const [state, formAction] = useActionState<SquadFormState, FormData>(async (prev, fd) => {
     const res = await action(prev, fd);
-    if (res.step !== undefined) {
-      setDir(-1);
-      setStep(res.step);
-    }
+    // A problem in an Advanced field (anything but name, masjid and meeting point): open it
+    const advancedError = Object.keys(res.fieldErrors ?? {}).some((k) => !["name", "masjidName", "meetPoint"].includes(k));
+    if (advancedError || (res.step !== undefined && res.step > 1) || (res.step === 1 && !res.fieldErrors?.meetPoint)) setAdvanced(true);
     if (res.saved) toast.success("Saved. Today's times are updated.");
     return res;
   }, {});
   const fe = state.fieldErrors ?? {};
   const set = <K extends keyof SquadFormValues>(key: K, value: SquadFormValues[K]) => setV((s) => ({ ...s, [key]: value }));
 
-  const stepError = (i: number): string | null => {
-    if (i === 0 && (v.name.trim().length < 3 || v.masjidName.trim().length < 3)) return "Add a squad name and the masjid (3+ letters each)";
-    if (i === 1) {
-      if (v.preset === "custom" && (!v.city.trim() || v.latitude === "" || v.longitude === "")) return "Add the city and the masjid's coordinates";
-      if (v.meetPoint.trim().length < 3) return "Add a meeting point";
+  const check = (): string | null => {
+    if (v.name.trim().length < 3 || v.masjidName.trim().length < 3) return "Add a squad name and the masjid (3+ letters each)";
+    if (v.meetPoint.trim().length < 3) return "Add a meeting point";
+    if (v.preset === "custom" && (!v.city.trim() || v.latitude === "" || v.longitude === "")) {
+      setAdvanced(true);
+      return "Add the city and the masjid's coordinates in Advanced";
     }
-    if (i === 4 && (v.weekday.length === 0 || v.weekend.length === 0)) return "Pick at least one prayer for weekdays and weekends";
+    if (v.weekday.length === 0 || v.weekend.length === 0) {
+      setAdvanced(true);
+      return "Pick at least one prayer for weekdays and weekends in Advanced";
+    }
     return null;
   };
-  const go = (to: number) => {
-    if (to > step) {
-      const err = stepError(step);
-      if (err) return setLocalError(err);
-    }
-    setLocalError(null);
-    setDir(to > step ? 1 : -1);
-    setStep(to);
-  };
 
-  const sections: ReactNode[] = [
-    <NameStep key="name" v={v} set={set} fe={fe} />,
-    <WhereStep key="where" v={v} setV={setV} set={set} fe={fe} />,
-    <TimesStep key="times" v={v} set={set} />,
-    <IqamahStep key="iqamah" v={v} set={set} fe={fe} />,
-    <ScheduleStep key="schedule" v={v} set={set} fe={fe} />,
-    <ChallengeStep key="challenge" v={v} set={set} fe={fe} />,
-  ];
+  const sections: Record<number, ReactNode> = {
+    1: <CityStep key="where" v={v} setV={setV} set={set} fe={fe} />,
+    2: <TimesStep key="times" v={v} set={set} />,
+    3: <IqamahStep key="iqamah" v={v} set={set} fe={fe} />,
+    4: <ScheduleStep key="schedule" v={v} set={set} fe={fe} />,
+    5: <ChallengeStep key="challenge" v={v} set={set} fe={fe} />,
+  };
+  const cityName = v.preset === "custom" ? v.city || "your city" : v.city.replace(", MI", "");
 
   return (
-    <form action={formAction} className="space-y-4" noValidate>
+    <form
+      action={formAction}
+      onSubmit={(e) => {
+        const err = check();
+        setLocalError(err);
+        if (err) e.preventDefault();
+      }}
+      className="space-y-4"
+      noValidate
+    >
       <HiddenValues v={v} />
 
-      {mode === "create" ? (
-        <>
-          <StepHeader step={step} />
-          <AnimatePresence mode="wait" initial={false} custom={dir}>
-            <motion.div
-              key={step}
-              custom={dir}
-              initial={{ opacity: 0, x: reduce ? 0 : 28 * dir }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: reduce ? 0 : -28 * dir }}
-              transition={{ duration: reduce ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-              className="glass space-y-5 rounded-3xl p-5"
-            >
-              {sections[step]}
-            </motion.div>
-          </AnimatePresence>
-          <FormError message={localError ?? state.error} />
-          <div className="flex gap-3">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => go(step - 1)}
-                className="glass inline-flex h-13 items-center justify-center gap-2 rounded-full px-5 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
-              >
-                <ArrowLeft className="size-5" aria-hidden />
-                Back
-              </button>
-            )}
-            {step < STEPS.length - 1 ? (
-              <PrimaryButton type="button" onClick={() => go(step + 1)}>
-                Next
-                <ArrowRight className="size-5" aria-hidden />
-              </PrimaryButton>
-            ) : (
-              <SubmitButton label="Create squad" pending="Creating your squad…" />
-            )}
-          </div>
-        </>
-      ) : (
-        <>
-          {sections.map((section, i) => (
-            <section key={i} aria-labelledby={`section-${i}`} className="glass space-y-5 rounded-3xl p-5">
-              <h2 id={`section-${i}`} className="flex items-center gap-2 font-heading text-lg font-bold">
-                {(() => {
-                  const Icon = STEPS[i].icon;
-                  return <Icon className="size-5 text-emerald" aria-hidden />;
-                })()}
-                {STEPS[i].title}
-              </h2>
-              {section}
+      <section aria-labelledby="squad-basics" className="glass space-y-5 rounded-3xl p-5">
+        <h2 id="squad-basics" className="flex items-center gap-2 font-heading text-lg font-bold">
+          <UsersRound className="size-5 text-emerald" aria-hidden />
+          Your squad
+        </h2>
+        <NameStep v={v} set={set} fe={fe} />
+        <MeetStep v={v} set={set} fe={fe} />
+        <p className="flex items-start gap-2 rounded-2xl bg-emerald/10 px-4 py-3 text-base">
+          <Clock3 className="mt-0.5 size-5 shrink-0 text-emerald" aria-hidden />
+          <span>Prayer times for {cityName}, filled in for you. Change them in Advanced.</span>
+        </p>
+      </section>
+
+      <details
+        open={advanced}
+        onToggle={(e) => setAdvanced((e.currentTarget as HTMLDetailsElement).open)}
+        className="glass group overflow-hidden rounded-3xl"
+        data-testid="advanced"
+      >
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 font-heading text-lg font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+          <Settings2 className="size-5 text-emerald" aria-hidden />
+          <span className="flex-1">Advanced</span>
+          <span className="text-sm font-semibold text-muted-foreground">City, times, schedule</span>
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-6 border-t border-border px-5 pt-5 pb-5">
+          {ADVANCED.map((a) => (
+            <section key={a.step} aria-labelledby={`section-${a.step}`} className="space-y-4">
+              <h3 id={`section-${a.step}`} className="flex items-center gap-2 font-heading text-base font-bold">
+                <a.icon className="size-5 text-emerald" aria-hidden />
+                {a.title}
+              </h3>
+              {sections[a.step]}
             </section>
           ))}
-          <FormError message={state.error} />
-          <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),10px)+96px)] z-10">
-            <SubmitButton label="Save changes" pending="Saving…" />
-          </div>
-        </>
+        </div>
+      </details>
+
+      <FormError message={localError ?? state.error} />
+      {mode === "create" ? (
+        <SubmitButton label="Create squad" pending="Creating your squad…" />
+      ) : (
+        <div className="sticky bottom-[calc(max(env(safe-area-inset-bottom),10px)+96px)] z-10">
+          <SubmitButton label="Save changes" pending="Saving…" />
+        </div>
       )}
     </form>
   );
@@ -223,33 +216,6 @@ function HiddenValues({ v }: { v: SquadFormValues }) {
       {v.challenge && <input type="hidden" name="challenge" value="on" />}
       {v.challengeTaraweeh && <input type="hidden" name="challengeTaraweeh" value="on" />}
     </>
-  );
-}
-
-function StepHeader({ step }: { step: number }) {
-  const { title, icon: Icon } = STEPS[step];
-  return (
-    <div className="space-y-3 text-sky-ink">
-      <div className="flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1} aria-label={`Step ${step + 1} of ${STEPS.length}`}>
-        {STEPS.map((_, i) => (
-          <span
-            key={i}
-            className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", i <= step ? "bg-emerald" : "bg-sky-ink/25")}
-          />
-        ))}
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-2xl bg-emerald text-primary-foreground" aria-hidden>
-          <Icon className="size-5.5" />
-        </span>
-        <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-sky-ink-muted uppercase">
-            Step {step + 1} of {STEPS.length}
-          </p>
-          <h2 className="font-heading text-xl font-extrabold">{title}</h2>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -301,12 +267,12 @@ function NameStep({ v, set, fe = {} }: StepProps) {
         error={fe.masjidName}
         autoComplete="off"
       />
-      <p className="px-1 text-sm text-muted-foreground">The boys will see this on the invite, so make it one they&apos;d want to join.</p>
+      <p className="px-1 text-base text-muted-foreground">Your squad sees this on the invite, so make it one they&apos;d want to join.</p>
     </div>
   );
 }
 
-function WhereStep({ v, set, setV, fe = {} }: StepProps & { setV: React.Dispatch<React.SetStateAction<SquadFormValues>> }) {
+function CityStep({ v, set, setV, fe = {} }: StepProps & { setV: React.Dispatch<React.SetStateAction<SquadFormValues>> }) {
   const pick = (key: string) => {
     const p = CITY_PRESETS.find((c) => c.key === key);
     if (!p) return setV((s) => ({ ...s, preset: "custom" }));
@@ -321,14 +287,21 @@ function WhereStep({ v, set, setV, fe = {} }: StepProps & { setV: React.Dispatch
       asrSchool: p.asrSchool,
     }));
   };
-  const link = v.meetPoint.trim().length >= 3 ? mapsLink(v.meetPoint, v.city) : null;
   return (
     <div className="space-y-5">
       <fieldset className="space-y-2">
-        <legend className="mb-1.5 px-1 text-sm font-semibold">City</legend>
+        <legend className="mb-1.5 px-1 text-base font-semibold">City</legend>
         <div className="grid grid-cols-3 gap-2">
           {CITY_PRESETS.map((c) => (
-            <ChoicePill key={c.key} type="radio" name="_preset" value={c.key} checked={v.preset === c.key} onChange={() => pick(c.key)} className="px-2 text-[13px]">
+            <ChoicePill
+              key={c.key}
+              type="radio"
+              name="_preset"
+              value={c.key}
+              checked={v.preset === c.key}
+              onChange={() => pick(c.key)}
+              className="px-2 text-[13px]"
+            >
               {c.city.replace(", MI", "")}
             </ChoicePill>
           ))}
@@ -370,35 +343,40 @@ function WhereStep({ v, set, setV, fe = {} }: StepProps & { setV: React.Dispatch
                 placeholder="-1.1398"
               />
             </div>
-            <p className="px-1 text-xs text-muted-foreground">
+            <p data-small-label className="px-1 text-xs text-muted-foreground">
               Find these by long-pressing the masjid in Google Maps. We only store the masjid&apos;s spot, never anyone&apos;s location.
             </p>
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
 
-      <div className="space-y-2">
-        <Field
-          id="meet-point"
-          label="Meeting point"
-          value={v.meetPoint}
-          onChange={(e) => set("meetPoint", e.target.value)}
-          placeholder="e.g. Whitechapel Station, Exit 2"
-          error={fe.meetPoint}
-          hint="A public spot the squad walks from together"
-        />
-        {link && (
-          <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-sm font-semibold text-emerald underline-offset-4 hover:underline"
-          >
-            <MapPin className="size-4" aria-hidden />
-            Open in Google Maps
-          </a>
-        )}
-      </div>
+function MeetStep({ v, set, fe = {} }: StepProps) {
+  const link = v.meetPoint.trim().length >= 3 ? mapsLink(v.meetPoint, v.city) : null;
+  return (
+    <div className="space-y-2">
+      <Field
+        id="meet-point"
+        label="Meeting point"
+        value={v.meetPoint}
+        onChange={(e) => set("meetPoint", e.target.value)}
+        placeholder="e.g. Whitechapel Station, Exit 2"
+        error={fe.meetPoint}
+        hint="A public spot the squad walks from together"
+      />
+      {link && (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full px-1 text-base font-semibold text-emerald underline-offset-4 hover:underline"
+        >
+          <MapPin className="size-4" aria-hidden />
+          Open in Google Maps
+        </a>
+      )}
     </div>
   );
 }
@@ -407,7 +385,7 @@ function TimesStep({ v, set }: StepProps) {
   return (
     <div className="space-y-5">
       <fieldset className="space-y-2">
-        <legend className="mb-1.5 px-1 text-sm font-semibold">Calculation method</legend>
+        <legend className="mb-1.5 px-1 text-base font-semibold">Calculation method</legend>
         <div className="grid gap-2">
           {METHOD_OPTIONS.map((m) => (
             <ChoicePill
@@ -426,7 +404,7 @@ function TimesStep({ v, set }: StepProps) {
         </div>
       </fieldset>
       <fieldset className="space-y-2">
-        <legend className="mb-1.5 px-1 text-sm font-semibold">Asr time</legend>
+        <legend className="mb-1.5 px-1 text-base font-semibold">Asr time</legend>
         <div className="grid grid-cols-2 gap-2">
           {SCHOOL_OPTIONS.map((s) => (
             <ChoicePill
@@ -444,7 +422,7 @@ function TimesStep({ v, set }: StepProps) {
           ))}
         </div>
       </fieldset>
-      <p className="px-1 text-xs text-muted-foreground">Adhan times come from Aladhan for your masjid, refreshed every day.</p>
+      <p data-small-label className="px-1 text-xs text-muted-foreground">Adhan times come from Aladhan for your masjid, refreshed every day.</p>
     </div>
   );
 }
@@ -453,7 +431,7 @@ function IqamahStep({ v, set, fe = {} }: StepProps) {
   const change = (p: Daily, delta: number) => set("offsets", { ...v.offsets, [p]: Math.min(90, Math.max(0, v.offsets[p] + delta)) });
   return (
     <div className="space-y-3">
-      <p className="px-1 text-sm text-muted-foreground">How long after the adhan does your masjid start the jama&apos;ah?</p>
+      <p className="px-1 text-base text-muted-foreground">How long after the adhan does your masjid start the prayer together (jama&apos;ah)?</p>
       <ul className="divide-y divide-border rounded-2xl border border-border bg-background/40">
         {DAILY.map((p) => (
           <li key={p.value} className="flex items-center justify-between gap-3 px-4 py-2">
@@ -483,17 +461,29 @@ function StepperButton({ label, children, ...props }: React.ComponentProps<"butt
       type="button"
       aria-label={label}
       {...props}
-      className="grid size-11 place-items-center rounded-full bg-secondary text-secondary-foreground outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 disabled:opacity-40"
+      className="grid size-12 place-items-center rounded-full bg-secondary text-secondary-foreground outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 disabled:opacity-40"
     >
       {children}
     </button>
   );
 }
 
-function PrayerChips({ legend, name, value, onChange, error }: { legend: string; name: string; value: Daily[]; onChange: (v: Daily[]) => void; error?: string }) {
+function PrayerChips({
+  legend,
+  name,
+  value,
+  onChange,
+  error,
+}: {
+  legend: string;
+  name: string;
+  value: Daily[];
+  onChange: (v: Daily[]) => void;
+  error?: string;
+}) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1.5 px-1 text-sm font-semibold">{legend}</legend>
+      <legend className="mb-1.5 px-1 text-base font-semibold">{legend}</legend>
       <div className="grid grid-cols-5 gap-1.5">
         {DAILY.map((p) => (
           <ChoicePill
@@ -519,7 +509,7 @@ function ScheduleStep({ v, set, fe = {} }: StepProps) {
     <div className="space-y-5">
       <PrayerChips legend="Weekdays (Mon–Fri)" name="_weekday" value={v.weekday} onChange={(x) => set("weekday", x)} error={fe.weekday} />
       <PrayerChips legend="Weekends (Sat–Sun)" name="_weekend" value={v.weekend} onChange={(x) => set("weekend", x)} error={fe.weekend} />
-      <p className="px-1 text-sm text-muted-foreground">School and work get in the way of Dhuhr and Asr. Only count what the squad can make together.</p>
+      <p className="px-1 text-base text-muted-foreground">School and work get in the way of Dhuhr and Asr. Only count what the squad can make together.</p>
     </div>
   );
 }
@@ -529,7 +519,7 @@ function SwitchRow({ id, label, hint, checked, onChange }: { id: string; label: 
     <label htmlFor={id} className="flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-2xl px-1">
       <span>
         <span className="block font-semibold">{label}</span>
-        {hint && <span className="block text-sm text-muted-foreground">{hint}</span>}
+        {hint && <span className="block text-base text-muted-foreground">{hint}</span>}
       </span>
       <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </label>
@@ -556,12 +546,32 @@ function ChallengeStep({ v, set, fe = {} }: StepProps) {
             exit={{ opacity: 0, height: 0 }}
             className="space-y-4 overflow-hidden px-0.5 pb-0.5"
           >
-            <Field id="challenge-title" label="Challenge name" value={v.challengeTitle} onChange={(e) => set("challengeTitle", e.target.value)} error={fe.challengeTitle} />
+            <Field
+              id="challenge-title"
+              label="Challenge name"
+              value={v.challengeTitle}
+              onChange={(e) => set("challengeTitle", e.target.value)}
+              error={fe.challengeTitle}
+            />
             <div className="grid grid-cols-2 gap-3">
-              <Field id="challenge-start" label="Starts" type="date" value={v.challengeStart} onChange={(e) => set("challengeStart", e.target.value)} error={fe.challengeStart} />
-              <Field id="challenge-eid" label="Eid (expected)" type="date" value={v.challengeEid} onChange={(e) => set("challengeEid", e.target.value)} error={fe.challengeEid} />
+              <Field
+                id="challenge-start"
+                label="Starts"
+                type="date"
+                value={v.challengeStart}
+                onChange={(e) => set("challengeStart", e.target.value)}
+                error={fe.challengeStart}
+              />
+              <Field
+                id="challenge-eid"
+                label="Eid (expected)"
+                type="date"
+                value={v.challengeEid}
+                onChange={(e) => set("challengeEid", e.target.value)}
+                error={fe.challengeEid}
+              />
             </div>
-            <p className="px-1 text-xs text-muted-foreground">30 days. 1 Ramadan 1448 is expected around 8 Feb 2027, subject to moon sighting.</p>
+            <p data-small-label className="px-1 text-xs text-muted-foreground">30 days. 1 Ramadan 1448 is expected around 8 Feb 2027, subject to moon sighting.</p>
             <SwitchRow
               id="challenge-taraweeh"
               label="Count taraweeh"

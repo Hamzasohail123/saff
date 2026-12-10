@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
-import { E2E_DOMAIN, settle } from "./helpers";
+import { demoButtonName, E2E_DOMAIN, settle } from "./helpers";
 
 try {
   process.loadEnvFile?.(".env");
@@ -28,48 +28,39 @@ test.afterAll(async () => {
 test.describe.serial("leader creates a squad", () => {
   const email = `leader-${Date.now()}@${E2E_DOMAIN}`;
 
-  test("signs up as a leader, walks the stepper and lands on the invite", async ({ page }) => {
+  test("signs up as a leader, fills the simple form, tweaks Advanced and lands on the invite", async ({ page }) => {
     await page.goto("/signup?next=/squad/new");
     await page.getByText("18+").click();
     await page.getByLabel("Your name").fill("Test Leader");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill("good-password-1");
-    await page.getByText("Member", { exact: true }).click();
+    await page.getByText("Youth", { exact: true }).click();
     await page.getByText("Leader", { exact: true }).click();
     await page.getByRole("button", { name: "Create account" }).click();
     await page.waitForURL("**/squad/new");
+    await settle(page);
 
-    // Step 1 won't advance empty
-    await page.getByRole("button", { name: "Next" }).click();
+    // Only three boxes are on show; Advanced starts closed
+    await expect(page.getByTestId("advanced")).not.toHaveAttribute("open");
+    await page.getByRole("button", { name: "Create squad" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Add a squad name" })).toBeVisible();
     await page.getByLabel("Squad name").fill("E2E Whitechapel Squad");
     await page.getByLabel("Masjid").fill("East London Mosque");
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // Step 2: London preset is the default; meeting point gets a live Maps link
-    await expect(page.getByRole("heading", { name: "Where you meet" })).toBeVisible();
     await page.getByLabel("Meeting point").fill("Whitechapel Station, Exit 2");
     await expect(page.getByRole("link", { name: "Open in Google Maps" })).toHaveAttribute(
       "href",
       "https://www.google.com/maps/search/?api=1&query=Whitechapel%20Station%2C%20Exit%202%2C%20London",
     );
-    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByText("Prayer times for London, filled in for you.")).toBeVisible();
 
-    // Step 3: London defaults to Moonsighting + Hanafi
+    // Advanced: London defaults to Moonsighting + Hanafi; Isha iqamah 15 → 20
+    await page.getByText("Advanced", { exact: true }).click();
+    await expect(page.getByTestId("advanced")).toHaveAttribute("open");
     await expect(page.getByRole("radio", { name: /Moonsighting/ })).toBeChecked();
     await expect(page.getByRole("radio", { name: /Hanafi/ })).toBeChecked();
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // Step 4: Isha iqamah 15 → 20
     await page.getByRole("button", { name: "Isha iqamah later" }).click();
     await expect(page.getByRole("group", { name: "Isha iqamah offset" })).toContainText("+20 min");
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // Step 5: weekday Fajr/Maghrib/Isha preselected
     await expect(page.getByRole("checkbox", { name: "Maghrib" }).first()).toBeChecked();
-    await page.getByRole("button", { name: "Next" }).click();
-
-    // Step 6: Ramadan challenge on by default with taraweeh
     await expect(page.getByLabel("Challenge name")).toHaveValue("Ramadan 1448 Jama'ah Challenge");
     await page.getByRole("button", { name: "Create squad" }).click();
 
@@ -132,6 +123,8 @@ test.describe.serial("leader creates a squad", () => {
     await page.getByRole("button", { name: "Log in" }).click();
     await page.waitForURL("**/home");
     await page.goto("/squad/settings");
+    await settle(page);
+    await page.getByText("Advanced", { exact: true }).click();
     await page.getByRole("button", { name: "Isha iqamah later" }).click();
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Saved. Today's times are updated.")).toBeVisible();
@@ -143,10 +136,33 @@ test.describe.serial("leader creates a squad", () => {
   });
 });
 
+test("a leader creates a squad with just the three boxes, using the default times", async ({ page }) => {
+  const quick = `quick-${Date.now()}@${E2E_DOMAIN}`;
+  await page.goto("/signup?next=/squad/new");
+  await page.getByText("18+").click();
+  await page.getByLabel("Your name").fill("Quick Leader");
+  await page.getByLabel("Email").fill(quick);
+  await page.getByLabel("Password").fill("good-password-1");
+  await page.getByText("Youth", { exact: true }).click();
+  await page.getByText("Leader", { exact: true }).click();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/squad/new");
+  await settle(page);
+  await page.getByLabel("Squad name").fill("E2E Quick Squad");
+  await page.getByLabel("Masjid").fill("East London Mosque");
+  await page.getByLabel("Meeting point").fill("Masjid gate");
+  await page.getByRole("button", { name: "Create squad" }).click();
+  await page.waitForURL("**/squad/invite?new=1");
+  const code = (await page.getByTestId("invite-code").textContent())!.trim();
+  const squad = await db.squad.findUniqueOrThrow({ where: { inviteCode: code } });
+  expect(squad).toMatchObject({ timezone: "Europe/London", method: "MOONSIGHTING", meetPoint: "Masjid gate" });
+  expect(squad.iqamahOffsets).toMatchObject({ FAJR: 20, ISHA: 15 });
+});
+
 test.describe("leader-only pages", () => {
   test("a member can't open squad creation or settings", async ({ page }) => {
     await page.goto("/login");
-    await page.getByRole("button", { name: "Enter as Member" }).click();
+    await page.getByRole("button", { name: demoButtonName("Member") }).click();
     await page.waitForURL("**/home");
     await page.goto("/squad/new");
     await expect(page).toHaveURL(/\/home$/);

@@ -12,7 +12,7 @@ export default async function NewSquadPage() {
   const user = await requireUser("LEADER");
   return (
     <PageTransition className="space-y-5">
-      <PageHeader title="Start a squad" subtitle="Two minutes, then share the invite on WhatsApp." back={{ href: "/home", label: "Home" }} />
+      <PageHeader title="Start a squad" subtitle="Three boxes, then share the invite on WhatsApp." back={{ href: "/home", label: "Home" }} />
       {user.ageBand === "ADULT_18_PLUS" ? (
         <SquadForm mode="create" action={createSquad} initial={NEW_SQUAD_DEFAULTS} />
       ) : (

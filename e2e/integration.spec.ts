@@ -38,23 +38,21 @@ test.afterAll(async () => {
 test("fresh squad: create → join → going → QR scan → points/streak/row → bonus → refusals", async ({ page, browser }) => {
   test.setTimeout(300_000);
 
-  // 1. Leader signs up and creates a squad with the stepper (all defaults after step 2)
+  // 1. Leader signs up and creates a squad with the three-box form (default times)
   await page.goto("/signup?next=/squad/new");
   await settle(page);
   await page.getByText("18+").click();
   await page.getByLabel("Your name").fill("Integration Leader");
   await page.getByLabel("Email").fill(leaderEmail);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByText("Member", { exact: true }).click();
+  await page.getByText("Youth", { exact: true }).click();
   await page.getByText("Leader", { exact: true }).click();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/squad/new");
   await settle(page);
   await page.getByLabel("Squad name").fill("E2E Integration Squad");
   await page.getByLabel("Masjid").fill("East London Mosque");
-  await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Meeting point").fill("Masjid gate");
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Create squad" }).click();
   await page.waitForURL("**/squad/invite?new=1");
   const code = (await page.getByTestId("invite-code").textContent())!.trim();
