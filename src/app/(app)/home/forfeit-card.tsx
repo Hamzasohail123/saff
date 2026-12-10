@@ -18,7 +18,7 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
   const [pending, start] = useTransition();
 
   const header = (
-    <p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+    <p data-small-label className="flex items-center gap-1.5 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
       <Lock className="size-3.5" aria-hidden />
       Just you and your leader
     </p>
@@ -35,7 +35,7 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
           </span>
           <div className="min-w-0">
             <p className="font-heading text-lg leading-tight font-bold">{data.task}</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               Khidmah for {data.when} {data.prayer}. {task?.blurb}
             </p>
           </div>
@@ -57,7 +57,7 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
             Done it
           </button>
         ) : (
-          <p className="rounded-2xl bg-background/50 px-4 py-3 text-sm font-semibold" role="status">
+          <p className="rounded-2xl bg-background/50 px-4 py-3 text-base font-semibold" role="status">
             Sent. Waiting for {data.leader} to confirm 🙌
           </p>
         )}
@@ -72,7 +72,7 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
         <p className="font-heading text-xl font-bold">
           Missed {data.when} {data.prayer}? Pick a khidmah
         </p>
-        <p className="text-sm text-muted-foreground">Happens to everyone. Serve the masjid once and you&apos;re square.</p>
+        <p className="text-base text-muted-foreground">Happens to everyone. Serve the masjid once and you&apos;re square.</p>
       </div>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Khidmah tasks">
         {FORFEITS.map((f) => {
@@ -99,7 +99,7 @@ export function ForfeitCard({ data }: { data: ForfeitCardData }) {
       </div>
       {chosen && (
           <div className="animate-swap-in space-y-3">
-            <p className="text-sm text-muted-foreground">{FORFEITS.find((f) => f.id === chosen)?.blurb}</p>
+            <p className="text-base text-muted-foreground">{FORFEITS.find((f) => f.id === chosen)?.blurb}</p>
             <button
               type="button"
               disabled={pending}
