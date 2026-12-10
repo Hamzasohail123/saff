@@ -30,7 +30,7 @@ export function RemoveButton({ checkInId, name }: { checkInId: string; name: str
           else toast(`${name.split(" ")[0]} is off the list. Roll call can add him back.`);
         })
       }
-      className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+      className="grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
     >
       <X className="size-5" aria-hidden />
     </button>

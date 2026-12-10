@@ -72,7 +72,7 @@ export function CheckInRunner({ token }: { token: string }) {
       <GlassCard className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 className="font-heading text-base font-bold">{result.prayer} row</h2>
-          <p className="text-sm font-semibold text-muted-foreground tabular-nums">
+          <p data-small-label className="text-sm font-semibold text-muted-foreground tabular-nums">
             {result.row.length}/{result.capacity}
           </p>
         </div>
@@ -122,7 +122,7 @@ function Failure({ result }: { result: Extract<CheckInResult, { ok: false }> }) 
         <h1 role="alert" className="font-heading text-xl font-bold text-balance">
           {result.title}
         </h1>
-        <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{result.body}</p>
+        <p className="max-w-xs text-base leading-relaxed text-muted-foreground">{result.body}</p>
       </GlassCard>
       <div className="grid grid-cols-2 gap-3">
         <ActionLink href="/checkin" icon={<ScanLine className="size-4" aria-hidden />} primary>

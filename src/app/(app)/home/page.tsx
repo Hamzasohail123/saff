@@ -87,12 +87,10 @@ function Header({ user, role, squadName }: { user: CurrentUser; role: CurrentUse
         <h1 className="truncate font-heading text-[28px] leading-tight font-extrabold">{firstName(user.name)}</h1>
         {squadName && <p className="truncate text-base font-semibold text-sky-ink-muted">{squadName}</p>}
       </div>
-      <span
-        data-testid="active-role"
-        className="glass shrink-0 self-start rounded-full px-3 py-1 text-xs font-bold text-foreground"
-      >
+      <span data-testid="active-role" className="glass shrink-0 self-start rounded-full px-3 py-1 text-xs font-bold text-foreground">
         {ROLE_LABELS[role].label}
-        {ROLE_LABELS[role].sub && <span className="ml-1 font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
+        {ROLE_LABELS[role].sub && " "}
+        {ROLE_LABELS[role].sub && <span className="font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
       </span>
     </header>
   );
@@ -111,106 +109,104 @@ async function SquadHome({ user, squad, f }: { user: CurrentUser; squad: MySquad
 
   return (
     <>
-        <AutoRefresh />
-        {next ? (
-          <GlassCard tone="sky" className="space-y-5" data-testid="next-prayer">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
-                  {next.day === "today" ? "Next up" : "Tomorrow"}
-                </p>
-                <h2 className="font-heading text-[40px] leading-none font-extrabold">{next.label}</h2>
-              </div>
-              <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right text-sm tabular-nums">
-                <dt className="text-muted-foreground">Adhan</dt>
-                <dd className="font-semibold">{next.adhan}</dd>
-                <dt className="text-muted-foreground">Iqamah</dt>
-                <dd className="font-bold text-emerald">{next.iqamah}</dd>
-              </dl>
-            </div>
-
-            <Countdown
-              target={next.slot.iqamahAt.toISOString()}
-              label={`${next.label} ${PHASE_LABEL[next.phase]}`}
-              doneText="Prayer has started. Join the row"
-            />
-
-            <GoingButton
-              slotId={next.slot.id}
-              prayer={next.label}
-              myMode={home.myMode}
-              me={{ id: user.id, name: user.name, avatarSeed: user.avatarSeed }}
-              others={home.others}
-              squadSize={home.memberCount}
-            />
-
-            <a
-              href={mapsLink(squad.meetPoint, squad.city)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-12 items-center gap-3 rounded-2xl bg-background/50 px-4 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <MapPin className="size-5 shrink-0 text-emerald" aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm text-muted-foreground">Meet at</span>
-                <span className="line-clamp-2 block text-base font-semibold">{squad.meetPoint}</span>
-              </span>
-              <span className="shrink-0 text-sm font-semibold text-emerald">Open in Maps</span>
-            </a>
-            {home.hijri && (
-              <p data-small-label className="text-center text-xs text-muted-foreground">
-                {home.hijri.day} {home.hijri.month} {home.hijri.year} AH · {squad.masjidName}
+      <AutoRefresh />
+      {next ? (
+        <GlassCard tone="sky" className="space-y-5" data-testid="next-prayer">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                {next.day === "today" ? "Next up" : "Tomorrow"}
               </p>
-            )}
-          </GlassCard>
-        ) : (
-          <EmptyState
-            icon={<MoonStar />}
-            title="Prayer times are on their way"
-            body="We couldn't reach the prayer times service just now. Pull to refresh in a minute."
+              <h2 className="font-heading text-[40px] leading-none font-extrabold">{next.label}</h2>
+            </div>
+            <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right text-sm tabular-nums">
+              <dt className="text-muted-foreground">Adhan</dt>
+              <dd className="font-semibold">{next.adhan}</dd>
+              <dt className="text-muted-foreground">Iqamah</dt>
+              <dd className="font-bold text-emerald">{next.iqamah}</dd>
+            </dl>
+          </div>
+
+          <Countdown target={next.slot.iqamahAt.toISOString()} label={`${next.label} ${PHASE_LABEL[next.phase]}`} doneText="Prayer has started. Join the row" />
+
+          <GoingButton
+            slotId={next.slot.id}
+            prayer={next.label}
+            myMode={home.myMode}
+            me={{ id: user.id, name: user.name, avatarSeed: user.avatarSeed }}
+            others={home.others}
+            squadSize={home.memberCount}
           />
-        )}
 
-        {isLeader && <LeaderTools approvals={home.approvals ?? 0} onlyGifts={!f.forfeits && !f.schoolCheckin} />}
-
-        {f.forfeits && home.forfeit && <ForfeitCard data={home.forfeit} />}
-
-        <div className="grid grid-cols-2 gap-3">
-          <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">
-            <LanternStreak streak={home.streak} size={64} />
-          </GlassCard>
-          <GlassCard className="flex flex-col items-center justify-center gap-1 p-4 text-center">
-            <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Today</p>
-            <p className="font-heading text-[40px] leading-none font-extrabold text-emerald tabular-nums" data-testid="today-points">
-              {home.todayPoints}
+          <a
+            href={mapsLink(squad.meetPoint, squad.city)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-12 items-center gap-3 rounded-2xl bg-background/50 px-4 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <MapPin className="size-5 shrink-0 text-emerald" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm text-muted-foreground">Meet at</span>
+              <span className="line-clamp-2 block text-base font-semibold">{squad.meetPoint}</span>
+            </span>
+            <span className="shrink-0 text-sm font-semibold text-emerald">Open in Maps</span>
+          </a>
+          {home.hijri && (
+            <p data-small-label className="text-center text-xs text-muted-foreground">
+              {home.hijri.day} {home.hijri.month} {home.hijri.year} AH · {squad.masjidName}
             </p>
-            <p className="text-base font-semibold text-muted-foreground">points today</p>
-          </GlassCard>
-        </div>
+          )}
+        </GlassCard>
+      ) : (
+        <EmptyState
+          icon={<MoonStar />}
+          title="Prayer times are on their way"
+          body="We couldn't reach the prayer times service just now. Pull to refresh in a minute."
+        />
+      )}
 
-        {!isLeader && <RewardChest count={home.rewardsWaiting} href="/rewards" />}
+      {isLeader && <LeaderTools approvals={home.approvals ?? 0} onlyGifts={!f.forfeits && !f.schoolCheckin} />}
 
-        {home.challengeCard && (
-          <GlassCard className="flex items-center gap-4">
-            <CrescentProgress
-              day={home.challengeCard.day}
-              total={home.challengeCard.total}
-              size={84}
-              label={home.challengeCard.day > 0 ? undefined : "Not started"}
-            />
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-heading text-base leading-snug font-bold">{home.challengeCard.title}</p>
-              <p className="text-base text-muted-foreground">
-                {home.challengeCard.day > 0
-                  ? `${home.challengeCard.total - home.challengeCard.day} days left in the challenge`
-                  : `${home.challengeCard.total} days of praying together`}
-              </p>
-              <p className="text-base font-semibold text-gold" data-testid="challenge-countdown">
-                {home.challengeCard.countdown.days} {home.challengeCard.countdown.days === 1 ? "day" : "days"} to {home.challengeCard.countdown.to}
-              </p>
-            </div>
-          </GlassCard>
-        )}
+      {f.forfeits && home.forfeit && <ForfeitCard data={home.forfeit} />}
+
+      <div className="grid grid-cols-2 gap-3">
+        <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">
+          <LanternStreak streak={home.streak} size={64} />
+        </GlassCard>
+        <GlassCard className="flex flex-col items-center justify-center gap-1 p-4 text-center">
+          <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+            Today
+          </p>
+          <p className="font-heading text-[40px] leading-none font-extrabold text-emerald tabular-nums" data-testid="today-points">
+            {home.todayPoints}
+          </p>
+          <p className="text-base font-semibold text-muted-foreground">points today</p>
+        </GlassCard>
+      </div>
+
+      {!isLeader && <RewardChest count={home.rewardsWaiting} href="/rewards" />}
+
+      {home.challengeCard && (
+        <GlassCard className="flex items-center gap-4">
+          <CrescentProgress
+            day={home.challengeCard.day}
+            total={home.challengeCard.total}
+            size={84}
+            label={home.challengeCard.day > 0 ? undefined : "Not started"}
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-heading text-base leading-snug font-bold">{home.challengeCard.title}</p>
+            <p className="text-base text-muted-foreground">
+              {home.challengeCard.day > 0
+                ? `${home.challengeCard.total - home.challengeCard.day} days left in the challenge`
+                : `${home.challengeCard.total} days of praying together`}
+            </p>
+            <p className="text-base font-semibold text-gold" data-testid="challenge-countdown">
+              {home.challengeCard.countdown.days} {home.challengeCard.countdown.days === 1 ? "day" : "days"} to {home.challengeCard.countdown.to}
+            </p>
+          </div>
+        </GlassCard>
+      )}
     </>
   );
 }
@@ -230,7 +226,12 @@ function LeaderTools({ approvals, onlyGifts }: { approvals: number; onlyGifts: b
         Open check-in
       </Link>
       <div className="grid grid-cols-3 gap-2">
-        <ToolLink href="/squad/leader" icon={<ClipboardCheck className="size-5" aria-hidden />} label={onlyGifts ? "Approve gifts" : "Approvals"} badge={approvals} />
+        <ToolLink
+          href="/squad/leader"
+          icon={<ClipboardCheck className="size-5" aria-hidden />}
+          label={onlyGifts ? "Approve gifts" : "Approvals"}
+          badge={approvals}
+        />
         <ToolLink href="/squad/invite" icon={<UserPlus className="size-5" aria-hidden />} label="Invite" />
         <ToolLink href="/squad/settings" icon={<Settings className="size-5" aria-hidden />} label="Settings" />
       </div>
@@ -278,11 +279,7 @@ function NoSquad({ leader }: { leader: boolean }) {
           }
         />
       ) : (
-        <EmptyState
-          icon={<UsersRound />}
-          title="Nobody walks to Fajr alone"
-          body="Get the code from your squad leader, or tap the link they sent."
-        />
+        <EmptyState icon={<UsersRound />} title="Nobody walks to Fajr alone" body="Get the code from your squad leader, or tap the link they sent." />
       )}
       <GlassCard>
         <CodeEntry />

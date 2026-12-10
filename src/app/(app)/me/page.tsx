@@ -1,16 +1,4 @@
-import {
-  ArrowLeftRight,
-  Baby,
-  BadgeCheck,
-  Car,
-  ChevronRight,
-  ClipboardCheck,
-  Gift,
-  HeartHandshake,
-  LogOut,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeftRight, Baby, BadgeCheck, Car, ChevronRight, ClipboardCheck, Gift, HeartHandshake, LogOut, ShieldCheck, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GlassCard } from "@/components/saff/glass-card";
@@ -66,7 +54,8 @@ export default async function MePage() {
           <p data-small-label className="glass inline-flex flex-wrap items-center gap-x-1.5 rounded-full px-3 py-1 text-xs font-semibold text-foreground">
             <span data-testid="me-role">
               {ROLE_LABELS[role].label}
-              {ROLE_LABELS[role].sub && <span className="ml-1 text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
+              {ROLE_LABELS[role].sub && " "}
+              {ROLE_LABELS[role].sub && <span className="text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
             </span>
             <span aria-hidden>·</span>
             <span>{AGE[user.ageBand]}</span>
@@ -149,7 +138,9 @@ function Stat({ value, label }: { value: number | string; label: string }) {
   return (
     <div className="rounded-2xl bg-background/50 px-2 py-3">
       <p className="font-heading text-[28px] leading-none font-extrabold text-emerald tabular-nums">{value}</p>
-      <p data-small-label className="mt-1 text-xs font-semibold text-muted-foreground">{label}</p>
+      <p data-small-label className="mt-1 text-xs font-semibold text-muted-foreground">
+        {label}
+      </p>
     </div>
   );
 }

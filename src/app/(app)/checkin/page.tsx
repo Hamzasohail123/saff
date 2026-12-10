@@ -54,7 +54,7 @@ function SlotStatus({ current, squad, now }: { current: CurrentSlot; squad: Squa
     <GlassCard tone={current.open ? "emerald" : "sky"} className="space-y-3" data-testid="slot-status">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">{tomorrow ? "Tomorrow" : "Today"}</p>
+          <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">{tomorrow ? "Tomorrow" : "Today"}</p>
           <h2 className="font-heading text-[34px] leading-none font-extrabold">{label}</h2>
         </div>
         <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 text-right text-sm tabular-nums">
@@ -192,7 +192,7 @@ function LiveList({ row, capacity }: { row: Awaited<ReturnType<typeof slotRow>>;
     <GlassCard className="space-y-4">
       <div className="flex items-baseline justify-between">
         <h3 className="font-heading text-base font-bold">In the row</h3>
-        <p className="text-sm font-semibold text-muted-foreground tabular-nums" data-testid="row-count">
+        <p data-small-label className="text-sm font-semibold text-muted-foreground tabular-nums" data-testid="row-count">
           {row.length}/{capacity}
         </p>
       </div>

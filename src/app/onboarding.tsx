@@ -50,26 +50,29 @@ function MockQr() {
 interface Card {
   kicker: string;
   title: string;
+  /** Small Arabic word next to the title, e.g. "jama'ah" */
+  arabic?: string;
   body: string;
   art: ReactNode;
 }
 
 const CARDS: Card[] = [
   {
-    kicker: "Your squad",
-    title: "Nobody walks to Fajr alone",
-    body: "The boys from your area head to the masjid together. Tap \u201cI'm going\u201d and see who's coming.",
+    kicker: "Step 1",
+    title: "Join a squad",
+    body: "Get the code from your leader and join your local squad.",
     art: (
       <div className="w-full space-y-4">
         <SaffRow members={SQUAD} capacity={5} />
-        <p className="text-center text-sm font-semibold text-foreground">Squad&apos;s 4/5 going, you coming?</p>
+        <p className="text-center text-base font-semibold text-foreground">Squad&apos;s 4/5 going, you coming?</p>
       </div>
     ),
   },
   {
-    kicker: "At the masjid",
-    title: "Scan in, fill the row",
-    body: "Your leader shows a live code after salah. Scan it with your normal camera and you're in the row.",
+    kicker: "Step 2",
+    title: "Pray together at the masjid",
+    arabic: "jama'ah",
+    body: "Tap \u201cI'm going\u201d, walk together, then scan the code to check in.",
     art: (
       <div className="flex flex-col items-center gap-4">
         <MockQr />
@@ -78,9 +81,9 @@ const CARDS: Card[] = [
     ),
   },
   {
-    kicker: "Ramadan 1448",
-    title: "The whole community's got you",
-    body: "Keep your lantern lit and the elders and local spots back you with Eidi, suhoor and iftar.",
+    kicker: "Step 3",
+    title: "Earn Eid rewards",
+    body: "Keep your lantern lit. Supporters give Eidi, iftar and suhoor.",
     art: (
       <div className="flex w-full flex-col items-center gap-4">
         <div className="flex items-end justify-center gap-6">
@@ -119,7 +122,7 @@ export function Onboarding() {
         </span>
         <Link
           href="/login"
-          className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold text-sky-ink underline-offset-4 hover:underline"
+          className="inline-flex min-h-12 items-center rounded-full px-4 text-base font-semibold text-sky-ink underline-offset-4 hover:underline"
         >
           Log in
         </Link>
@@ -157,9 +160,18 @@ export function Onboarding() {
           >
             <div className="grid min-h-[236px] place-items-center rounded-3xl bg-background/40 px-3 py-5">{card.art}</div>
             <div className="space-y-2 px-1 pb-1">
-              <p className="text-xs font-bold tracking-[0.14em] text-emerald uppercase">{card.kicker}</p>
-              <h1 className="font-heading text-[26px] leading-tight font-extrabold text-balance">{card.title}</h1>
-              <p className="text-[15px] leading-relaxed text-muted-foreground">{card.body}</p>
+              <p data-small-label className="text-xs font-bold tracking-[0.14em] text-emerald uppercase">
+                {card.kicker} of {CARDS.length}
+              </p>
+              <h1 className="font-heading text-[26px] leading-tight font-extrabold text-balance">
+                {card.title}
+                {card.arabic && (
+                  <span data-small-label className="ml-2 align-middle font-sans text-sm font-semibold text-muted-foreground">
+                    ({card.arabic})
+                  </span>
+                )}
+              </h1>
+              <p className="text-base leading-relaxed text-muted-foreground">{card.body}</p>
             </div>
           </motion.article>
         </AnimatePresence>
@@ -171,7 +183,7 @@ export function Onboarding() {
           onClick={() => go(index - 1)}
           disabled={index === 0}
           aria-label="Previous card"
-          className="glass grid size-11 place-items-center rounded-full transition-opacity disabled:opacity-0"
+          className="glass grid size-12 place-items-center rounded-full transition-opacity disabled:opacity-0"
         >
           <ChevronLeft className="size-5" aria-hidden />
         </button>
@@ -183,7 +195,7 @@ export function Onboarding() {
               onClick={() => go(i)}
               aria-label={`Card ${i + 1}: ${c.title}`}
               aria-current={i === index ? "step" : undefined}
-              className="grid h-11 w-7 place-items-center"
+              className="grid size-12 place-items-center"
             >
               <span
                 className={cn(
@@ -199,7 +211,7 @@ export function Onboarding() {
           onClick={() => go(index + 1)}
           disabled={last}
           aria-label="Next card"
-          className="glass grid size-11 place-items-center rounded-full transition-opacity disabled:opacity-0"
+          className="glass grid size-12 place-items-center rounded-full transition-opacity disabled:opacity-0"
         >
           <ChevronRight className="size-5" aria-hidden />
         </button>

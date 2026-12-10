@@ -70,7 +70,7 @@ export function Certificate({ userId, name }: { userId: string; name: string }) 
       <a
         href={src}
         download={file}
-        className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-12 items-center justify-center gap-1.5 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Download className="size-4" aria-hidden />
         Download PNG

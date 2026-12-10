@@ -72,7 +72,7 @@ export function Celebration({ open, points, prayer, headline, subline, onClose, 
       >
         <Crescent size={40} color="#FACC15" />
         <p className={cn("font-heading font-extrabold text-balance text-foreground", inline ? "text-xl" : "text-2xl")}>{text}</p>
-        {subline && <p className="text-sm text-muted-foreground">{subline}</p>}
+        {subline && <p className="text-base text-muted-foreground">{subline}</p>}
       </motion.div>
     </div>
   );
@@ -96,7 +96,7 @@ export function Celebration({ open, points, prayer, headline, subline, onClose, 
             <button
               type="button"
               onClick={onClose}
-              className="absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),24px)] mx-auto min-h-11 w-40 rounded-full bg-primary font-semibold text-primary-foreground"
+              className="absolute inset-x-0 bottom-[max(env(safe-area-inset-bottom),24px)] mx-auto min-h-12 w-40 rounded-full bg-primary font-semibold text-primary-foreground"
             >
               Back in the row 💪
             </button>

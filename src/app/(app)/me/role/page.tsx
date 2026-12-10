@@ -52,7 +52,8 @@ export default async function RolePage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-heading text-base font-bold">
                       {ROLE_LABELS[role].label}
-                      {ROLE_LABELS[role].sub && <span className="ml-1.5 text-sm font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
+                      {ROLE_LABELS[role].sub && " "}
+                      {ROLE_LABELS[role].sub && <span className="text-sm font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
                     </span>
                     <span className="block text-sm text-muted-foreground">{ROLE_LABELS[role].blurb}</span>
                   </span>

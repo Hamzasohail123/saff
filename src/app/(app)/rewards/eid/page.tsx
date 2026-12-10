@@ -100,7 +100,7 @@ function BeforeEid({ eid }: { eid: EidInfo | null }) {
           <>
             <p className="font-heading text-[56px] leading-none font-extrabold text-gold tabular-nums">{eid.daysLeft}</p>
             <p className="font-heading text-lg font-bold">{eid.daysLeft === 1 ? "day" : "days"} to Eid</p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {shortDate(eid.date)} · after the {eid.title}
             </p>
           </>
@@ -110,7 +110,7 @@ function BeforeEid({ eid }: { eid: EidInfo | null }) {
       </GlassCard>
       <GlassCard className="space-y-3">
         <h2 className="font-heading text-base font-bold">On Eid morning</h2>
-        <ul className="space-y-2.5 text-sm">
+        <ul className="space-y-2.5 text-base">
           {[
             ["🎁", "Your leader hands out the Eidi, meals and gifts you've earned"],
             ["📜", "You get a certificate signed off by your imam, ready to share"],
@@ -192,13 +192,13 @@ async function LeaderEid({ squadId, rewards }: { squadId: string; rewards: Squad
                 href={`/api/certificate/${user.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="inline-flex min-h-12 shrink-0 items-center rounded-full px-3 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 Certificate
               </a>
             </div>
             {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No rewards earned this time. Give him a word of encouragement.</p>
+              <p className="text-base text-muted-foreground">No rewards earned this time. Give them a word of encouragement.</p>
             ) : (
               <ul className="space-y-2">
                 {items.map(({ pledge, fulfilment }) => (
@@ -257,7 +257,7 @@ function GiverEid({ user, loaded }: { user: CurrentUser; loaded: { squad: { id: 
                 </span>
               </p>
               {v.status === "GIVEN" ? (
-                <p className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground/6 text-sm font-bold text-muted-foreground">
+                <p className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-foreground/6 text-base font-bold text-muted-foreground">
                   <Check className="size-4" aria-hidden /> Given. JazakAllah khair
                 </p>
               ) : (

@@ -50,7 +50,7 @@ export function CrescentProgress({ day, total = 30, label, size = 120, className
           </>
         )}
       </svg>
-      <p className="text-sm font-semibold tabular-nums text-foreground">{text}</p>
+      <p data-small-label className="text-sm font-semibold tabular-nums text-foreground">{text}</p>
     </div>
   );
 }

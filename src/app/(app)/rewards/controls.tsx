@@ -20,7 +20,7 @@ function useAction() {
 }
 
 const primary =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald px-4 text-sm font-bold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:opacity-50";
+  "inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-full bg-emerald px-4 text-sm font-bold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] disabled:opacity-50";
 
 /** Leader: approve or turn down a pledge. */
 export function DecidePledgeButtons({ pledgeId, label }: { pledgeId: string; label: string }) {
@@ -32,7 +32,7 @@ export function DecidePledgeButtons({ pledgeId, label }: { pledgeId: string; lab
         aria-label={`Turn down ${label}`}
         disabled={pending}
         onClick={() => run(() => decidePledge(pledgeId, false))}
-        className="grid size-11 place-items-center rounded-full border border-input text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+        className="grid size-12 place-items-center rounded-full border border-input text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
       >
         <X className="size-5" aria-hidden />
       </button>

@@ -27,7 +27,7 @@ export default async function InvitePage({ searchParams }: PageProps<"/squad/inv
           title="Start a squad first"
           body="Once it's set up you'll get a code and a link to drop in the group chat."
           action={
-            <Link href="/squad/new" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
+            <Link href="/squad/new" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald px-5 font-semibold text-primary-foreground">
               <Plus className="size-4" aria-hidden />
               Start a squad
             </Link>
@@ -52,15 +52,15 @@ export default async function InvitePage({ searchParams }: PageProps<"/squad/inv
 
       <GlassCard tone="emerald" className="space-y-5">
         <div className="space-y-1 text-center">
-          <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Invite code</p>
+          <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Invite code</p>
           <p className="font-heading text-lg font-bold">{squad.name}</p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {squad.masjidName} · {squad.city}
           </p>
         </div>
         <CopyCode code={squad.inviteCode} />
         <ShareRow link={link} message={message} />
-        <p className="text-center text-xs break-all text-muted-foreground">{link}</p>
+        <p data-small-label className="text-center text-xs break-all text-muted-foreground">{link}</p>
       </GlassCard>
 
       <GlassCard className="space-y-2 text-sm">

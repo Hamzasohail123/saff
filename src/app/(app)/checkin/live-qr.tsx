@@ -79,7 +79,7 @@ export function LiveQr({ squadId, prayer }: { squadId: string; prayer: string })
               />
             </AnimatePresence>
           ) : qr && "error" in qr ? (
-            <p className="px-6 text-center text-sm font-semibold text-midnight">{qr.error}</p>
+            <p className="px-6 text-center text-base font-semibold text-midnight">{qr.error}</p>
           ) : (
             <SkeletonBlock className="size-[240px] rounded-xl bg-slate-200" />
           )}
@@ -102,7 +102,7 @@ export function LiveQr({ squadId, prayer }: { squadId: string; prayer: string })
             className="text-emerald transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
           />
         </svg>
-        <p className="text-sm">
+        <p className="text-base">
           <span className="block font-semibold">New code in {ready ? `${seconds}s` : "…"}</span>
           <span className="block text-muted-foreground">Screenshots stop working after a minute</span>
         </p>

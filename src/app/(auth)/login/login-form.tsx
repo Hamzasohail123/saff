@@ -24,7 +24,7 @@ export function LoginForm({ next }: { next: string }) {
       <Field id="password" name="password" type="password" label="Password" autoComplete="current-password" required />
       <FormError message={state.error} />
       <SubmitButton pendingLabel="Signing you in…">Log in</SubmitButton>
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-base text-muted-foreground">
         New here?{" "}
         <Link
           href={next === "/home" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
