@@ -35,7 +35,7 @@ export function ProgressBar({ current, target, done, label }: { current: number;
           style={{ width: `${Math.max(pct, current > 0 ? 6 : 0)}%` }}
         />
       </div>
-      <p className="text-sm font-semibold text-muted-foreground tabular-nums">{label}</p>
+      <p className="text-base font-semibold text-muted-foreground tabular-nums">{label}</p>
     </div>
   );
 }

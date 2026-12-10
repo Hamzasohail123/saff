@@ -39,7 +39,7 @@ export function AvatarReroll({ seed }: { seed: string }) {
             setCurrent(res.seed);
           })
         }
-        className="absolute -right-2 -bottom-2 grid size-11 place-items-center rounded-full bg-gold-fill text-midnight shadow-lg outline-none ring-4 ring-background focus-visible:ring-ring/50 active:scale-95 disabled:opacity-70"
+        className="absolute -right-2 -bottom-2 grid size-12 place-items-center rounded-full bg-gold-fill text-midnight shadow-lg outline-none ring-4 ring-background focus-visible:ring-ring/50 active:scale-95 disabled:opacity-70"
       >
         <motion.span animate={{ rotate: spin * 180 }} transition={{ duration: reduce ? 0 : 0.4 }} className="grid place-items-center">
           <Dices className="size-5" aria-hidden />

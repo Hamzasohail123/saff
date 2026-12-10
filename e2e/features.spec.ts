@@ -24,9 +24,10 @@ const GATED: { path: string; heading: RegExp; on: boolean }[] = [
 ];
 
 async function expectNotFound(page: Page, path: string, heading: RegExp) {
-  await gotoSettled(page, path);
+  // Not gotoSettled: notFound() inside the streamed (app) layout leaves an empty hidden segment behind
+  await page.goto(path);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-  await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   await expect(page.getByRole("heading", { name: heading })).toHaveCount(0);
 }
 

@@ -28,6 +28,7 @@ export function LoginForm({ next }: { next: string }) {
         New here?{" "}
         <Link
           href={next === "/home" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
+          data-tap-exempt
           className="font-semibold text-emerald underline-offset-4 hover:underline"
         >
           Make an account

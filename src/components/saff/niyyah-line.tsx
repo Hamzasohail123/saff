@@ -20,7 +20,7 @@ export function NiyyahLine({ arabic, english, source, className }: NiyyahLinePro
       {source && (
         <figcaption className="text-xs text-muted-foreground">
           {source.href ? (
-            <a href={source.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+            <a href={source.href} target="_blank" rel="noopener noreferrer" data-tap-exempt className="underline underline-offset-2 hover:text-foreground">
               {source.label}
             </a>
           ) : (

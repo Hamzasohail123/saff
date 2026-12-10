@@ -66,7 +66,7 @@ function SlotStatus({ current, squad, now }: { current: CurrentSlot; squad: Squa
       </div>
       <p
         className={cn(
-          "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold",
+          "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-base font-semibold",
           current.demoOpen
             ? "bg-gold/15 text-gold ring-1 ring-gold/35 light:bg-gold-fill light:text-midnight"
             : current.open
