@@ -1,13 +1,15 @@
 # Saff (صف, "the row")
 
-An imam or community leader starts a squad, young people walk to the masjid together, check in with the leader's live code, and the whole squad's streak grows. Elders and local halal businesses back them with Eidi and meals, and parents share rides.
+An imam or community leader starts a squad, young people walk to the masjid together, check in with the leader's live code, and the whole squad's streak grows. Supporters (elders, families and local halal businesses) back them with Eidi, iftar and suhoor.
+
+By default Saff shows only the core, made simple for kids and elders: squads, "I'm going", QR check-in, points and streaks, Supporter gifts and Eid Day. The other features below are still in the code and switch on from `.env` (see [Feature switches](#feature-switches)).
 
 Built for the BuildGood Ramadan Buildathon 2026 (Productivity track). The metric is jama'ah prayers attended per week. The demo runs a Rajab warm-up in December, and the Ramadan 1448 Jama'ah Challenge starts on 8 Feb 2027 with taraweeh and an Eid Day on 9 Mar 2027.
 
 ## What it does
 
 - **Squads.** A leader sets the masjid, a meeting point (with an "Open in Google Maps" link), the calculation method, the Asr school, iqamah offsets, and which prayers count on weekdays and weekends. Prayer times come from the [Aladhan API](https://aladhan.com/prayer-times-api), fetched on the server and cached once per squad per day.
-- **Invites.** A 6-character code, a share link and a WhatsApp button. 13–17s tick a guardian-consent box; under-13s join only through a parent's account.
+- **Invites.** A 6-character code, a share link and a WhatsApp button. 13–17s tick a guardian-consent box. Under-13s join through a parent's account (`FEATURE_PARENT_ROLE=true`), or by default with their guardian's email and consent tick.
 - **"I'm going".** Walk or drive, with a live count before each prayer.
 - **Check-in.** A rotating HMAC-signed QR on the leader's phone (new code every 30 s, valid from adhan to iqamah + 20 min), scanned with the normal camera. Roll call is the fallback. School/uni prayer-room check-ins are confirmed by an MSA lead.
 - **Points and streaks.** 10 per jama'ah, +5 for Fajr and Isha, 5 for school. Leaders award 2/4/6/8/10 bonus points (Quran, memorising, helping, bringing a friend, halaqah), capped each day at that day's jama'ah points. Personal and squad streaks, a crescent that fills over the 30 days.
@@ -97,27 +99,30 @@ Production runs on Vercel with Neon Postgres (project linked in `.neon`, config 
 
 ## Demo accounts (judges)
 
-Open `/login` and tap one of the five demo buttons, or log in with these (password `saff-demo-2026`):
+Open `/login` and tap one of the demo buttons (Leader, Youth and Supporter by default), or log in with these (password `saff-demo-2026`):
 
 | Role | Login | Who |
 |---|---|---|
 | Leader | `leader@demo.saff.app` | Ustadh Bilal, runs East London Fajr Squad (masjid-approved) |
-| Member | `member@demo.saff.app` | Yusuf, 16. Missed his last prayer, so he has a comeback card and a khidmah to pick |
-| Parent | `parent@demo.saff.app` | Tariq, father of Yusuf and Omar. Also an Ansar |
-| Ansar | `ansar@demo.saff.app` | Uncle Rashid, pledges Eidi |
-| Partner | `partner@demo.saff.app` | Al-Noor Grill, Whitechapel, sponsors suhoor |
-| Judge | `judge@demo.saff.app` | Leader + Member roles in one account |
+| Youth (stored as Member) | `member@demo.saff.app` | Yusuf, 16. With `FEATURE_COMEBACK` / `FEATURE_FORFEITS` on, he also has a comeback card and a khidmah to pick |
+| Supporter (stored as Ansar) | `ansar@demo.saff.app` | Uncle Rashid, gives Eidi |
+| Parent | `parent@demo.saff.app` | Tariq, father of Yusuf and Omar. Demo button only when `FEATURE_PARENT_ROLE=true`; otherwise he logs in as a Supporter |
+| Partner | `partner@demo.saff.app` | Al-Noor Grill, Whitechapel, sponsors suhoor. Demo button only when `FEATURE_PARTNER_ROLE=true`; otherwise shown as a Supporter |
+| Judge | `judge@demo.saff.app` | Leader + Youth roles in one account |
 
 Other seeded logins: `faisal@demo.saff.app` (parent connected to Tariq, drives Omar), `imran@demo.saff.app` (parent not yet connected), `omar.k` (Omar, 12, added by his father), `sulaiman@demo.saff.app` and `kareem@demo.saff.app` (leaders of the two other squads).
 
-A 2-minute loop:
+A 2-minute loop (default switches):
 
-1. **Leader** → Check-in → turn on **Demo: open window now**. The live QR appears.
-2. **Member** → Home → I'm going → Check-in → **Demo: scan the leader's code** → celebration. Squad → Leaderboard shows the points and his private comeback card. Home → pick a khidmah → Done it.
-3. **Ansar** or **Partner** → Rewards → Make a pledge → the squad (code `ELFAJR`).
-4. **Leader** → Home → Approvals → confirm the khidmah, approve the pledge, award a bonus.
-5. **Member** → Rewards (the chest count went up) → Eid Day → **Demo: Preview Eid Day** → certificate → Share.
-6. **Parent** → Home → Saath Chalo → ask a ride for Omar; log in as Faisal to offer it; back as Tariq to approve.
+1. **Leader** → Home → Start a squad: squad name, masjid, meeting point → **Create squad** (prayer times fill in; Advanced holds the rest). Or use the seeded East London Fajr Squad (code `ELFAJR`).
+2. **Youth** → open `/join/<code>` (or type the code on Home) → Join the squad → Home → **I'm going** (Walk).
+3. **Leader** → Check-in → turn on **Demo: open window now**. The live QR appears.
+4. **Youth** → Check-in → **Demo: scan the leader's code** → celebration, points and the lantern streak; Squad → Leaderboard.
+5. **Supporter** → Rewards → **Offer a gift** → Eidi → the squad → describe it → Offer gift. Then the same with **Iftar**.
+6. **Leader** → Home → Approve gifts → approve both under "Gifts to approve".
+7. **Youth** → Rewards shows "🎁 N rewards waiting" → Eid Day → **Demo: Preview Eid Day** → certificate → Share.
+
+With the switches on, the leader also confirms khidmah tasks and awards bonuses, and Parent accounts share rides (Home → Saath Chalo → ask a ride for Omar; log in as Faisal to offer it; back as Tariq to approve).
 
 Demo-only switches appear only on demo squads and demo accounts, and the server re-checks that before acting. Everything on a demo account carries a gold "Demo data" banner.
 
@@ -133,7 +138,8 @@ The demo password is public, so don't use a demo account to start a real squad: 
 | Unit tests (Vitest) | `npm test` |
 | Build | `npm run build` |
 | All of the above | `npm run check` |
-| E2E (Playwright, starts the dev server) | `npm run test:e2e` |
+| E2E (Playwright, starts the dev server) | `npm run test:e2e` (switches as in `.env`) |
+| E2E with every feature switch on | `npm run test:e2e:all-on` (stop any server on :3100 first) |
 | Screenshots at 390×844, dark and light | `npm run screenshots` → `artifacts/screenshots/` |
 | Reset and seed the database | `npm run db:reset` (seed only: `npm run db:seed`) |
 | Lighthouse on `/login` and `/home` | `npm run build && node scripts/lighthouse.mjs` → `artifacts/lh-*.json` |
@@ -172,7 +178,7 @@ For the submission note:
 - **Givers see squad names and headcounts only**, never youth names. The thank-you wall names givers and never lists or ranks youth; pledges set aside for one child stay off it.
 - **No messaging** between adults and minors, or anyone. Rides say "coordinate in person".
 - **No location data.** Only the masjid's coordinates are stored; the app never calls the geolocation API.
-- **Children's privacy.** Under-13s exist only as accounts created by a parent (COPPA). 13–17s record guardian consent (UK/EU GDPR). Avatars are generated, never photos.
+- **Children's privacy.** With `FEATURE_PARENT_ROLE=true`, under-13s exist only as accounts created by a parent (COPPA). With it off (the default), an under-13 signs up with a username and no email, and a parent or guardian gives their email and ticks consent at signup and again at join (guardian-attested; turn the Parent role on before a public launch). 13–17s record guardian consent (UK/EU GDPR). Avatars are generated, never photos.
 - **Leaders carry a "masjid-approved" badge** field, standing in for DBS (UK) or background checks (US).
 - **Rides** need an in-person, two-way QR connection between parents, the child's parent approves each ride, and either parent can block the other.
 - Certificates can only be fetched by the member, their guardian or their squad leader; anyone else gets a 404.
