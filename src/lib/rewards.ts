@@ -130,15 +130,15 @@ export function shortDate(key: string) {
 export function triggerLabel(rule: PledgeRule) {
   switch (rule.trigger) {
     case "MILESTONE":
-      return `At ${rule.milestoneDays} days in jama'ah`;
+      return `At ${rule.milestoneDays} days of praying together`;
     case "SQUAD_NIGHT":
       return `Squad night: ${rule.targetCount}+ in the row${rule.targetDate ? ` on ${shortDate(rule.targetDate)}` : ""}`;
     case "EID":
-      return "On Eid, for half the challenge or more";
+      return "On Eid, for youth who make half the challenge or more";
   }
 }
 
-export const ANONYMOUS_GIVER = "A generous elder";
+export const ANONYMOUS_GIVER = "A generous supporter";
 
 /** The name the youth see: business name for partners, nothing at all when anonymous. */
 export function giverDisplayName(p: { anonymous: boolean; giverType: GiverType; giver: { name: string; businessName: string | null } }) {

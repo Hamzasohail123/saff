@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Same env as the dev server (shell values win), so specs see the same feature switches
+try {
+  process.loadEnvFile?.(".env");
+} catch {
+  // No .env file
+}
+
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
 

@@ -9,6 +9,7 @@ import { PageTransition } from "@/components/saff/page-transition";
 import { RewardChest } from "@/components/saff/reward-chest";
 import { requireUser, type CurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { loadFeatures } from "@/lib/features";
 import { giverDisplayName, giverPledgeView, progressFor, triggerLabel } from "@/lib/rewards";
 import { eidInfo, loadSquadRewards, rewardsFor, waitingCount, type SquadRewards } from "@/lib/rewards-data";
 import { dateKeyIn } from "@/lib/schedule";
@@ -21,17 +22,17 @@ export const metadata: Metadata = { title: "Rewards" };
 const GIVER_ROLES = new Set(["ANSAR", "PARTNER", "PARENT"]);
 
 export default async function RewardsPage() {
-  const user = await requireUser();
-  if (GIVER_ROLES.has(user.activeRole)) return <GiverRewards user={user} />;
+  const [user, f] = await Promise.all([requireUser(), loadFeatures()]);
+  if (GIVER_ROLES.has(user.activeRole)) return <GiverRewards user={user} partnerRole={f.partnerRole} />;
   const squad = await getMySquad(user);
   if (!squad) {
     return (
       <PageTransition className="space-y-5">
-        <PageHeader title="Rewards" subtitle="Eidi, meals and gifts from the community" />
+        <PageHeader title="Rewards" subtitle="Eidi, iftar and suhoor from your supporters" />
         <EmptyState
           icon={<Gift />}
           title="Rewards live inside a squad"
-          body="Elders and local sponsors back squads with Eidi and meals. Join one and they show up here."
+          body="Supporters give squads Eidi, iftar and suhoor. Join a squad and their gifts show up here."
         />
         {user.activeRole !== "LEADER" && (
           <GlassCard>
@@ -52,16 +53,16 @@ function MemberRewards({ user, rewards }: { user: CurrentUser; rewards: SquadRew
   const waiting = waitingCount(rewards, user.id);
   return (
     <PageTransition className="space-y-5">
-      <PageHeader title="Rewards" subtitle="From your elders and local sponsors" />
+      <PageHeader title="Rewards" subtitle="From your squad's supporters" />
       <RewardChest count={waiting} className="p-5" />
-      <p className="glass rounded-2xl px-4 py-2.5 text-center text-sm text-muted-foreground">
+      <p className="glass rounded-2xl px-4 py-2.5 text-center text-base text-muted-foreground">
         A thank-you from the community. The prayer itself is for Allah 🤍
       </p>
 
       <section className="space-y-3" aria-labelledby="mine">
         <SectionTitle id="mine">Your rewards</SectionTitle>
         {mine.length === 0 ? (
-          <EmptyState icon={<Gift />} title="Nothing pledged yet" body="When an elder or a local spot backs your squad, it lands here. Keep showing up." />
+          <EmptyState icon={<Gift />} title="No gifts yet" body="When a supporter backs your squad, it lands here. Keep showing up." />
         ) : (
           <ul className="space-y-3" data-testid="member-rewards">
             {mine.map((p) => {
@@ -74,11 +75,11 @@ function MemberRewards({ user, rewards }: { user: CurrentUser; rewards: SquadRew
                     <KindBadge kind={p.kind} />
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-base leading-snug font-bold">{p.description}</p>
-                      <p className="text-sm text-muted-foreground">from {giverDisplayName(p)}</p>
+                      <p className="text-base text-muted-foreground">from {giverDisplayName(p)}</p>
                     </div>
                     {f?.handedOverAt ? <Chip tone="muted">Handed over ✓</Chip> : earned ? <Chip tone="gold">Earned 🎉</Chip> : null}
                   </div>
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{triggerLabel(p)}</p>
+                  <p data-small-label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{triggerLabel(p)}</p>
                   <ProgressBar {...progress} done={earned} label={earned ? "You've earned this. It's yours on Eid" : progress.label} />
                 </li>
               );
@@ -108,15 +109,15 @@ async function LeaderRewards({ squad, rewards }: { squad: MySquad; rewards: Squa
         >
           <ClipboardCheck className="size-5 text-gold" aria-hidden />
           <span className="flex-1">
-            {pending} {pending === 1 ? "pledge" : "pledges"} to review
+            {pending} {pending === 1 ? "gift" : "gifts"} to approve
           </span>
-          <span className="text-sm text-emerald">Open approvals</span>
+          <span className="text-sm text-emerald">Open</span>
         </Link>
       )}
       <section className="space-y-3" aria-labelledby="squad-rewards">
         <SectionTitle id="squad-rewards">Backing your squad</SectionTitle>
         {rewards.pledges.length === 0 ? (
-          <EmptyState icon={<HandHeart />} title="No pledges yet" body="Share your squad code with the elders and the halal spots nearby. Their pledges come to you to approve." />
+          <EmptyState icon={<HandHeart />} title="No gifts yet" body="Share your squad code with supporters: elders, families and local halal businesses. Their gifts come to you to approve." />
         ) : (
           <ul className="space-y-3" data-testid="leader-rewards">
             {rewards.pledges.map((p) => {
@@ -128,7 +129,7 @@ async function LeaderRewards({ squad, rewards }: { squad: MySquad; rewards: Squa
                     <KindBadge kind={p.kind} />
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-base leading-snug font-bold">{p.description}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-base text-muted-foreground">
                         {p.giver.businessName ?? p.giver.name}
                         {p.anonymous && " · anonymous to the squad"}
                         {p.recipientUserId && byId.get(p.recipientUserId) ? ` · for ${byId.get(p.recipientUserId)!.name.split(" ")[0]}` : ""}
@@ -136,7 +137,7 @@ async function LeaderRewards({ squad, rewards }: { squad: MySquad; rewards: Squa
                     </div>
                     <StatusChip status={p.status} />
                   </div>
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{triggerLabel(p)}</p>
+                  <p data-small-label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{triggerLabel(p)}</p>
                   <ProgressBar current={earners.length} target={eligible} done={earners.length > 0} label={`${earners.length} of ${eligible} earned`} />
                   {earners.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5" aria-label="Earned by">
@@ -160,8 +161,8 @@ async function LeaderRewards({ squad, rewards }: { squad: MySquad; rewards: Squa
   );
 }
 
-/** Ansar, Partner and parents: their pledges with squad names and headcounts only. */
-async function GiverRewards({ user }: { user: CurrentUser }) {
+/** Supporters (and Partner and Parent accounts): their gifts with squad names and headcounts only. */
+async function GiverRewards({ user, partnerRole }: { user: CurrentUser; partnerRole: boolean }) {
   const pledges = await db.pledge.findMany({
     where: { giverId: user.id },
     orderBy: { createdAt: "desc" },
@@ -176,30 +177,30 @@ async function GiverRewards({ user }: { user: CurrentUser }) {
   });
   const firstSquad = pledges[0]?.squad;
   const eid = firstSquad ? eidInfo(firstSquad.challenges, dateKeyIn(firstSquad.timezone)) : null;
-  const partner = user.activeRole === "PARTNER";
+  const partner = partnerRole && user.activeRole === "PARTNER";
 
   return (
     <PageTransition className="space-y-5">
       <PageHeader
         title={partner ? "Sponsor a squad" : "Back the youth"}
-        subtitle={partner ? "Iftar, after taraweeh, suhoor or Eid breakfast" : "Eidi, a meal or a gift, tied to a milestone"}
+        subtitle={partner ? "Iftar or suhoor for a squad" : "Give Eidi, an iftar or a suhoor"}
       />
       <Link
         href="/rewards/new"
-        className="flex h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-gold-fill to-amber-500 text-base font-bold text-midnight shadow-[0_14px_36px_-14px_rgb(250_204_21/0.9)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+        className="flex h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-gold-fill to-amber-500 text-lg font-bold text-midnight shadow-[0_14px_36px_-14px_rgb(250_204_21/0.9)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
       >
         <Plus className="size-5" strokeWidth={3} aria-hidden />
-        Make a pledge
+        Offer a gift
       </Link>
-      <p className="glass flex items-start gap-2 rounded-2xl px-4 py-3 text-sm text-muted-foreground">
+      <p className="glass flex items-start gap-2 rounded-2xl px-4 py-3 text-base text-muted-foreground">
         <UsersRound className="mt-0.5 size-4 shrink-0 text-emerald" aria-hidden />
         You&apos;ll only ever see the squad&apos;s name and headcounts. The leader hands rewards out, no money moves in the app.
       </p>
 
       <section className="space-y-3" aria-labelledby="yours">
-        <SectionTitle id="yours">Your pledges</SectionTitle>
+        <SectionTitle id="yours">Your gifts</SectionTitle>
         {views.length === 0 ? (
-          <EmptyState icon={<HandHeart />} title="No pledges yet" body="£10 Eidi at 30 days, suhoor for a squad night of 8+. Small things keep boys in the row." />
+          <EmptyState icon={<HandHeart />} title="No gifts yet" body="£10 Eidi on Eid, or suhoor for a squad night. Small things keep the youth coming." />
         ) : (
           <ul className="space-y-3" data-testid="giver-pledges">
             {views.map((v) => (
@@ -208,14 +209,14 @@ async function GiverRewards({ user }: { user: CurrentUser }) {
                   <KindBadge kind={v.kind} />
                   <div className="min-w-0 flex-1">
                     <p className="font-heading text-base leading-snug font-bold">{v.description}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-base text-muted-foreground">
                       {v.squadName}
                       {v.anonymous && " · you're anonymous"}
                     </p>
                   </div>
                   <StatusChip status={v.status} />
                 </div>
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{v.trigger}</p>
+                <p data-small-label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{v.trigger}</p>
                 {v.status === "APPROVED" || v.status === "GIVEN" ? (
                   <ProgressBar current={v.earned} target={v.eligible} done={v.earned > 0} label={`${v.earned} of ${v.eligible} earned this`} />
                 ) : null}

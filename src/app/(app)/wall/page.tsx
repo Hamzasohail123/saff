@@ -42,7 +42,7 @@ export default async function WallPage() {
 
   return (
     <PageTransition className="space-y-5">
-      <PageHeader title="Thank-you wall" subtitle="The elders and local spots keeping the row full" back={{ href: "/rewards", label: "Rewards" }} />
+      <PageHeader title="Thank-you wall" subtitle="The supporters keeping the squads going" back={{ href: "/rewards", label: "Rewards" }} />
       <GlassCard tone="gold">
         <NiyyahLine
           arabic="لَا يَشْكُرُ اللَّهَ مَنْ لَا يَشْكُرُ النَّاسَ"
@@ -51,11 +51,11 @@ export default async function WallPage() {
         />
       </GlassCard>
       {pledges.length === 0 ? (
-        <EmptyState icon={<HeartHandshake />} title="The wall is waiting" body="When an elder or a local business backs a squad, their thank-you goes up here." />
+        <EmptyState icon={<HeartHandshake />} title="The wall is waiting" body="When a supporter backs a squad, their thank-you goes up here." />
       ) : (
         <>
-          <p className="glass rounded-full px-4 py-2 text-center text-sm font-semibold text-muted-foreground tabular-nums">
-            {givers} {givers === 1 ? "giver" : "givers"} · {pledges.length} {pledges.length === 1 ? "pledge" : "pledges"}
+          <p data-small-label className="glass rounded-full px-4 py-2 text-center text-sm font-semibold text-muted-foreground tabular-nums">
+            {givers} {givers === 1 ? "supporter" : "supporters"} · {pledges.length} {pledges.length === 1 ? "gift" : "gifts"}
           </p>
           <ul className="space-y-3" data-testid="wall">
             {pledges.map((p) => {
@@ -77,18 +77,18 @@ export default async function WallPage() {
                       {partner ? <Store className="size-5" /> : KIND_LABELS[p.kind].emoji}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Thank you</p>
+                      <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Thank you</p>
                       <p className="font-heading text-lg leading-snug font-bold">{giverDisplayName(p)}</p>
                     </div>
                     {p.status === "GIVEN" && (
                       <span className="shrink-0 rounded-full bg-gold/15 px-2.5 py-1 text-xs font-bold text-gold light:bg-gold-fill light:text-midnight">Given 🤲</span>
                     )}
                   </div>
-                  <p className="text-sm leading-relaxed">
+                  <p className="text-base leading-relaxed">
                     {p.description}
                     {p.mealType ? ` · ${MEAL_LABELS[p.mealType]}` : ""}
                   </p>
-                  <p className="text-xs text-muted-foreground">for {p.squad.name}</p>
+                  <p className="text-base text-muted-foreground">for {p.squad.name}</p>
                 </li>
               );
             })}

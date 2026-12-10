@@ -1,6 +1,7 @@
 import { PrismaClient, type Ride } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
-import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled, settle } from "./helpers";
+import { flags, ridesOn } from "./flags";
+import { DEMO_PASSWORD, demoLogin, formLogin, gotoSettled, offerGift, settle } from "./helpers";
 
 try {
   process.loadEnvFile?.(".env");
@@ -11,6 +12,7 @@ try {
 const db = new PrismaClient();
 const started = new Date();
 const EIDI = "Judge loop £10 Eidi at 7 days";
+const IFTAR = "Judge loop iftar for the squad";
 const SUHOOR = "Judge loop suhoor boxes for the squad";
 let seededRide: Ride | null = null;
 
@@ -26,20 +28,6 @@ async function login(page: Page, who: string) {
   await formLogin(page, who, DEMO_PASSWORD);
   await page.waitForURL("**/home");
   await settle(page);
-}
-
-async function pledge(page: Page, kind: "Eidi" | "Meal", description: string, setTrigger: () => Promise<void>) {
-  await gotoSettled(page, "/rewards");
-  await page.getByRole("link", { name: "Make a pledge" }).click();
-  await page.waitForURL("**/rewards/new");
-  await settle(page);
-  await page.getByRole("radio", { name: /East London Fajr Squad/ }).click();
-  await page.getByRole("radiogroup", { name: "Kind" }).getByRole("radio", { name: new RegExp(kind) }).click();
-  await page.getByRole("textbox", { name: "Describe it" }).fill(description);
-  await setTrigger();
-  await page.getByRole("button", { name: "Pledge to East London Fajr Squad" }).click();
-  await page.waitForURL("**/rewards");
-  await expect(page.getByTestId("giver-pledge").filter({ hasText: description })).toContainText("Waiting for the leader");
 }
 
 test.beforeAll(async () => {
@@ -74,55 +62,78 @@ test("full judge loop with zero console errors", async ({ page }) => {
   await expect(page.getByTestId("live-qr")).toBeVisible();
   const squad = await db.squad.findUniqueOrThrow({ where: { inviteCode: "ELFAJR" } });
   const { slotId } = await (await page.request.get(`/api/squads/${squad.id}/qr`)).json();
-
-  await demoLogin(page, "Member");
+  await demoLogin(page, "Youth");
   const walk = page.getByRole("button", { name: "I'm going · Walk" });
   if (await walk.isVisible()) await walk.click();
   await expect(page.getByRole("button", { name: "Going · Walk" })).toBeVisible();
-  const chestBefore = Number((await page.getByText(/rewards? waiting$/).first().textContent())!.match(/(\d+)/)![1]);
+  const chestBefore = Number(
+    (await page
+      .getByText(/rewards? waiting$/)
+      .first()
+      .textContent())!.match(/(\d+)/)![1],
+  );
   await gotoSettled(page, "/squad?tab=leaderboard");
-  await expect(page.getByTestId("comeback-text")).toBeVisible();
+  if (flags.comeback) await expect(page.getByTestId("comeback-text")).toBeVisible();
+  else await expect(page.getByTestId("comeback")).toHaveCount(0);
   await gotoSettled(page, "/checkin");
   await page.getByRole("button", { name: "Demo: scan the leader's code" }).click();
   await page.waitForURL("**/c?t=*");
   await expect(page.getByTestId("checkin-success")).toBeVisible();
   await gotoSettled(page, "/home");
-  const card = page.getByTestId("forfeit-card");
-  await card.getByRole("radio", { name: /Chief Shoe Officer/ }).click();
-  await card.getByRole("button", { name: "I'll do it" }).click();
-  await card.getByRole("button", { name: "Done it" }).click();
-  await expect(card).toContainText("Waiting for Bilal to confirm");
+  if (flags.forfeits) {
+    const card = page.getByTestId("forfeit-card");
+    await card.getByRole("radio", { name: /Chief Shoe Officer/ }).click();
+    await card.getByRole("button", { name: "I'll do it" }).click();
+    await card.getByRole("button", { name: "Done it" }).click();
+    await expect(card).toContainText("Waiting for Bilal to confirm");
+  } else {
+    await expect(page.getByTestId("forfeit-card")).toHaveCount(0);
+  }
 
-  // ── Ansar pledges Eidi, Partner sponsors suhoor
-  await demoLogin(page, "Ansar");
-  await pledge(page, "Eidi", EIDI, () => page.getByRole("radio", { name: "7 days" }).click());
-  await demoLogin(page, "Partner");
-  await pledge(page, "Meal", SUHOOR, async () => {
-    await page.getByRole("radio", { name: "Suhoor" }).click();
-    await page.getByRole("radiogroup", { name: "When" }).getByRole("radio", { name: /Squad night/ }).click();
-  });
+  // ── Supporter offers Eidi and iftar; with the Partner role on, the Partner sponsors suhoor too
+  await demoLogin(page, "Supporter");
+  await offerGift(page, "Eidi", EIDI, () => page.getByRole("radio", { name: "7 days" }).click());
+  await expect(page.getByTestId("giver-pledge").filter({ hasText: EIDI })).toContainText("Waiting for the leader");
+  await offerGift(page, "Iftar", IFTAR);
+  await expect(page.getByTestId("giver-pledge").filter({ hasText: IFTAR })).toContainText("Waiting for the leader");
+  const gifts = [EIDI, IFTAR];
+  if (flags.partnerRole) {
+    await demoLogin(page, "Partner");
+    await offerGift(page, "Suhoor", SUHOOR);
+    gifts.push(SUHOOR);
+  }
 
   // ── Leader: approvals (khidmah, both pledges) and a bonus
   await demoLogin(page, "Leader");
   await gotoSettled(page, "/squad/leader");
-  await page.getByRole("button", { name: "Confirm Yusuf Khan's khidmah" }).click();
-  await expect(page.getByText("Yusuf's Chief Shoe Officer is confirmed")).toBeVisible();
-  for (const d of [EIDI, SUHOOR]) {
-    await page.getByRole("button", { name: `Approve pledge: ${d}` }).click();
+  if (flags.forfeits) {
+    await page.getByRole("button", { name: "Confirm Yusuf Khan's khidmah" }).click();
+    await expect(page.getByText("Yusuf's Chief Shoe Officer is confirmed")).toBeVisible();
+  }
+  for (const d of gifts) {
+    await page.getByRole("button", { name: `Approve gift: ${d}` }).click();
     await expect(page.getByText(`Approved. The squad can see “${d}” now 🎁`)).toBeVisible();
   }
-  await page.getByRole("list", { name: "Award a bonus" }).getByRole("button", { name: /Yusuf Khan/ }).click();
-  await page.getByRole("radio", { name: /Quran in the masjid/ }).click();
-  await page.getByRole("radio", { name: "+4" }).click();
-  await page.getByRole("button", { name: "Award +4 to Yusuf" }).click();
-  await expect(page.getByText("+4 to Yusuf · Quran in the masjid")).toBeVisible();
+  if (flags.bonusPoints) {
+    await page
+      .getByRole("list", { name: "Award a bonus" })
+      .getByRole("button", { name: /Yusuf Khan/ })
+      .click();
+    await page.getByRole("radio", { name: /Quran in the masjid/ }).click();
+    await page.getByRole("radio", { name: "+4" }).click();
+    await page.getByRole("button", { name: "Award +4 to Yusuf" }).click();
+    await expect(page.getByText("+4 to Yusuf · Quran in the masjid")).toBeVisible();
+  } else {
+    await expect(page.getByRole("heading", { name: "Award a bonus" })).toHaveCount(0);
+  }
 
   // ── Member: two more rewards waiting, Eid preview, certificate
-  await demoLogin(page, "Member");
-  await expect(page.getByText(`🎁 ${chestBefore + 2} rewards waiting`)).toBeVisible();
+  await demoLogin(page, "Youth");
+  await expect(page.getByText(`🎁 ${chestBefore + gifts.length} rewards waiting`)).toBeVisible();
   await gotoSettled(page, "/rewards");
   await expect(page.getByTestId("member-rewards")).toContainText(EIDI);
-  await expect(page.getByTestId("member-rewards")).toContainText("Al-Noor Grill, Whitechapel");
+  await expect(page.getByTestId("member-rewards")).toContainText(IFTAR);
+  if (flags.partnerRole) await expect(page.getByTestId("member-rewards")).toContainText("Al-Noor Grill, Whitechapel");
   await gotoSettled(page, "/rewards/eid?preview=1");
   await expect(page.getByTestId("eid-earned")).toContainText(EIDI);
   const cert = page.getByTestId("certificate");
@@ -132,42 +143,44 @@ test("full judge loop with zero console errors", async ({ page }) => {
   expect(png.headers()["content-type"]).toBe("image/png");
 
   // ── Saath Chalo: Tariq asks, Faisal offers, Tariq approves, pick-up, Omar checks in, drop-off
-  const omar = await db.user.findUniqueOrThrow({ where: { username: "omar.k" } });
-  await demoLogin(page, "Parent");
-  await gotoSettled(page, "/rides");
-  await page.getByRole("radiogroup", { name: "Child" }).getByRole("radio", { name: "Omar" }).click();
-  await page.locator(`[data-slot-id="${slotId}"]`).click();
-  await page.getByRole("button", { name: "Ask for a ride for Omar" }).click();
-  await expect(page.getByText("Asked. Parents you've met in person can offer now")).toBeVisible();
-  const status = async () => (await db.ride.findFirst({ where: { childId: omar.id, slotId, createdAt: { gte: started } } }))?.status;
+  if (ridesOn) {
+    const omar = await db.user.findUniqueOrThrow({ where: { username: "omar.k" } });
+    await demoLogin(page, "Parent");
+    await gotoSettled(page, "/rides");
+    await page.getByRole("radiogroup", { name: "Child" }).getByRole("radio", { name: "Omar" }).click();
+    await page.locator(`[data-slot-id="${slotId}"]`).click();
+    await page.getByRole("button", { name: "Ask for a ride for Omar" }).click();
+    await expect(page.getByText("Asked. Parents you've met in person can offer now")).toBeVisible();
+    const status = async () => (await db.ride.findFirst({ where: { childId: omar.id, slotId, createdAt: { gte: started } } }))?.status;
 
-  await login(page, "faisal@demo.saff.app");
-  await gotoSettled(page, "/rides");
-  await page.getByTestId("ride-card").filter({ hasText: "Omar to" }).getByRole("button", { name: "I can take them" }).click();
-  await expect.poll(status).toBe("OFFERED");
-  await demoLogin(page, "Parent");
-  await gotoSettled(page, "/rides");
-  await page.getByRole("button", { name: "Approve Faisal" }).click();
-  await expect.poll(status).toBe("APPROVED");
-  await login(page, "faisal@demo.saff.app");
-  await gotoSettled(page, "/rides");
-  await page.getByRole("button", { name: "Picked up Omar" }).click();
-  await expect.poll(status).toBe("PICKED_UP");
-  await login(page, "omar.k");
-  await gotoSettled(page, "/checkin");
-  await page.getByRole("button", { name: "Demo: scan the leader's code" }).click();
-  await page.waitForURL("**/c?t=*");
-  await expect(page.getByTestId("checkin-success")).toBeVisible();
-  await expect.poll(status).toBe("AT_MASJID");
-  await login(page, "faisal@demo.saff.app");
-  await gotoSettled(page, "/rides");
-  await page.getByTestId("ride-card").filter({ hasText: "Omar to" }).getByRole("button", { name: "Dropped home" }).click();
-  await expect.poll(status).toBe("DROPPED_HOME");
+    await login(page, "faisal@demo.saff.app");
+    await gotoSettled(page, "/rides");
+    await page.getByTestId("ride-card").filter({ hasText: "Omar to" }).getByRole("button", { name: "I can take them" }).click();
+    await expect.poll(status).toBe("OFFERED");
+    await demoLogin(page, "Parent");
+    await gotoSettled(page, "/rides");
+    await page.getByRole("button", { name: "Approve Faisal" }).click();
+    await expect.poll(status).toBe("APPROVED");
+    await login(page, "faisal@demo.saff.app");
+    await gotoSettled(page, "/rides");
+    await page.getByRole("button", { name: "Picked up Omar" }).click();
+    await expect.poll(status).toBe("PICKED_UP");
+    await login(page, "omar.k");
+    await gotoSettled(page, "/checkin");
+    await page.getByRole("button", { name: "Demo: scan the leader's code" }).click();
+    await page.waitForURL("**/c?t=*");
+    await expect(page.getByTestId("checkin-success")).toBeVisible();
+    await expect.poll(status).toBe("AT_MASJID");
+    await login(page, "faisal@demo.saff.app");
+    await gotoSettled(page, "/rides");
+    await page.getByTestId("ride-card").filter({ hasText: "Omar to" }).getByRole("button", { name: "Dropped home" }).click();
+    await expect.poll(status).toBe("DROPPED_HOME");
+  }
 
   // ── The wall thanks the givers, and Me works
   await gotoSettled(page, "/wall");
-  await expect(page.getByTestId("wall")).toContainText("Al-Noor Grill, Whitechapel");
-  await demoLogin(page, "Member");
+  await expect(page.getByTestId("wall")).toContainText(flags.partnerRole ? "Al-Noor Grill, Whitechapel" : "Rashid");
+  await demoLogin(page, "Youth");
   await gotoSettled(page, "/me");
   await expect(page.getByTestId("me-stats")).toBeVisible();
 

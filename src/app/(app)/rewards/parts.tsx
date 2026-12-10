@@ -35,7 +35,7 @@ export function ProgressBar({ current, target, done, label }: { current: number;
           style={{ width: `${Math.max(pct, current > 0 ? 6 : 0)}%` }}
         />
       </div>
-      <p className="text-xs font-semibold text-muted-foreground tabular-nums">{label}</p>
+      <p className="text-sm font-semibold text-muted-foreground tabular-nums">{label}</p>
     </div>
   );
 }
@@ -81,7 +81,7 @@ export function EidLinkCard({ eid }: { eid: EidInfo | null }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-heading text-base font-bold">{eid?.isEid ? "Eid Mubarak! 🌙" : "Eid Day"}</span>
-        <span className="block text-sm text-muted-foreground">
+        <span className="block text-base text-muted-foreground">
           {eid?.isEid ? "Rewards, certificates and thank-yous" : days !== null ? `${days} ${days === 1 ? "day" : "days"} to go · rewards and certificates` : "Rewards and certificates"}
         </span>
       </span>
@@ -101,7 +101,7 @@ export function WallLinkCard() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-heading text-base font-bold">Thank-you wall</span>
-        <span className="block text-sm text-muted-foreground">The elders and sponsors backing the row</span>
+        <span className="block text-base text-muted-foreground">The supporters backing the squad</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
     </Link>

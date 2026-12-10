@@ -31,6 +31,31 @@ export async function demoLogin(page: Page, role: DemoRoleName) {
 }
 
 /**
+ * Supporter flow: Rewards → "Offer a gift" → pick Eidi/Iftar/Suhoor → East London Fajr Squad → describe → Offer gift.
+ * `more` runs after "More options" is opened (milestone for Eidi, headcount for meals).
+ */
+export async function offerGift(
+  page: Page,
+  gift: "Eidi" | "Iftar" | "Suhoor",
+  description: string,
+  more?: () => Promise<void>,
+) {
+  await gotoSettled(page, "/rewards");
+  await page.getByRole("link", { name: "Offer a gift" }).click();
+  await page.waitForURL("**/rewards/new");
+  await settle(page);
+  await page.getByRole("radiogroup", { name: "Gift" }).getByRole("radio", { name: new RegExp(`^${gift}`) }).click();
+  await page.getByRole("radio", { name: /East London Fajr Squad/ }).click();
+  await page.getByRole("textbox", { name: "What are you giving?" }).fill(description);
+  if (more) {
+    await page.getByText("More options").click();
+    await more();
+  }
+  await page.getByRole("button", { name: "Offer gift" }).click();
+  await page.waitForURL("**/rewards");
+}
+
+/**
  * Navigate and wait until React has swapped every streamed Suspense segment in.
  * Until then a hidden `<div id="S:n">` copy can sit next to the visible one,
  * which trips Playwright's strict mode on test ids.

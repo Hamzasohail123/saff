@@ -87,7 +87,7 @@ describe("Eid pledges", () => {
 
 describe("labels", () => {
   it("describe each trigger", () => {
-    expect(triggerLabel({ trigger: "MILESTONE", milestoneDays: 7 })).toBe("At 7 days in jama'ah");
+    expect(triggerLabel({ trigger: "MILESTONE", milestoneDays: 7 })).toBe("At 7 days of praying together");
     expect(triggerLabel({ trigger: "SQUAD_NIGHT", targetDate: "2026-12-12", targetCount: 8 })).toBe("Squad night: 8+ in the row on Sat 12 Dec");
     expect(triggerLabel({ trigger: "EID" })).toMatch(/^On Eid/);
   });
