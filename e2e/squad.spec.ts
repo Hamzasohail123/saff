@@ -45,7 +45,7 @@ test.describe.serial("leader creates a squad", () => {
     await page.getByRole("button", { name: "Create squad" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Add a squad name" })).toBeVisible();
     await page.getByLabel("Squad name").fill("E2E Whitechapel Squad");
-    await page.getByLabel("Masjid").fill("East London Mosque");
+    await page.getByLabel("Masjid", { exact: true }).fill("East London Mosque");
     await page.getByLabel("Meeting point").fill("Whitechapel Station, Exit 2");
     await expect(page.getByRole("link", { name: "Open in Google Maps" })).toHaveAttribute(
       "href",
@@ -149,7 +149,7 @@ test("a leader creates a squad with just the three boxes, using the default time
   await page.waitForURL("**/squad/new");
   await settle(page);
   await page.getByLabel("Squad name").fill("E2E Quick Squad");
-  await page.getByLabel("Masjid").fill("East London Mosque");
+  await page.getByLabel("Masjid", { exact: true }).fill("East London Mosque");
   await page.getByLabel("Meeting point").fill("Masjid gate");
   await page.getByRole("button", { name: "Create squad" }).click();
   await page.waitForURL("**/squad/invite?new=1");

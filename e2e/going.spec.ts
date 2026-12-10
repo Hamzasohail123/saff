@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
+import { flags } from "./flags";
 import { demoLogin } from "./helpers";
 
 try {
@@ -57,8 +58,8 @@ test("member taps I'm going → Walk, the count goes up and the leader sees it",
 test("leader home shows tools, approvals and the warm-up crescent", async ({ page }) => {
   await demoLogin(page, "Leader");
   await expect(page.getByRole("link", { name: "Open check-in" })).toBeVisible();
-  // Seeded: Musa's forfeit, Hamza's school request, Tariq's pending pledge
-  await expect(page.getByTestId("approvals-count")).toHaveText("3");
+  // Seeded: Tariq's pending gift, plus Musa's forfeit and Hamza's school request when those switches are on
+  await expect(page.getByTestId("approvals-count")).toHaveText(String(1 + Number(flags.forfeits) + Number(flags.schoolCheckin)));
   await expect(page.getByText("Rajab Warm-up")).toBeVisible();
   await expect(page.getByRole("img", { name: "Day 12 of 30" })).toBeVisible();
   await expect(page.getByTestId("challenge-countdown")).toContainText("days to Ramadan");

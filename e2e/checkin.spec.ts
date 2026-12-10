@@ -48,7 +48,8 @@ test.describe.serial("QR check-in", () => {
     const sw = page.getByRole("switch", { name: "Demo: open window now" });
     if ((await sw.getAttribute("aria-checked")) !== "true") await sw.click();
     await expect(page.getByTestId("window-state")).toContainText(/Demo window|Check-in open/);
-    await expect(page.getByTestId("live-qr")).toBeVisible();
+    // First hit compiles the QR route on the dev server
+    await expect(page.getByTestId("live-qr")).toBeVisible({ timeout: 45_000 });
     const token = await page.getByTestId("live-qr").getAttribute("data-token");
     expect(token).toMatch(/^[a-z0-9]+\.\d+\.[A-Za-z0-9_-]{22}$/);
   });

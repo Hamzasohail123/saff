@@ -52,7 +52,7 @@ test("fresh squad: create → join → going → QR scan → points/streak/row �
   await page.waitForURL("**/squad/new");
   await settle(page);
   await page.getByLabel("Squad name").fill("E2E Integration Squad");
-  await page.getByLabel("Masjid").fill("East London Mosque");
+  await page.getByLabel("Masjid", { exact: true }).fill("East London Mosque");
   await page.getByLabel("Meeting point").fill("Masjid gate");
   await page.getByRole("button", { name: "Create squad" }).click();
   await page.waitForURL("**/squad/invite?new=1");

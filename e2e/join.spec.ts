@@ -97,7 +97,7 @@ test.describe("join by invite", () => {
     await page.getByLabel("Parent's email (optional)").fill(`mum-${stamp}@example.com`);
     await page.getByRole("button", { name: "Join the squad" }).click();
     await page.waitForURL("**/home?joined=1");
-    await expect(page.getByText("You're in E2E Join Squad. Welcome to the row 💪")).toBeVisible();
+    await expect(page.getByText("You're in E2E Join Squad. Welcome to your row (saff) 💪")).toBeVisible();
     const m = await db.squadMember.findFirstOrThrow({ where: { squadId, user: { email: `teen-join-${stamp}@${E2E_DOMAIN}` } } });
     expect(m).toMatchObject({ consentStatus: "SELF_ATTESTED", guardianEmail: `mum-${stamp}@example.com` });
 
