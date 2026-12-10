@@ -60,6 +60,31 @@ The container's `saff`/`saff` credentials are local development defaults only. U
 
 Optional, used only by the test and Lighthouse scripts: `PW_PROD` (`1` builds and runs Playwright against `next start`, `start` reuses an existing build), `CHROME_PATH`, `LH_CPU`, `LH_CHROME_FLAGS`, `LH_EXTRA`. They are listed, commented out, at the bottom of `.env.example`.
 
+### Feature switches
+
+Saff shows a small core by default: squads, "I'm going", QR check-in and roll call, points, streaks and the in-squad leaderboard, Supporter gifts (Eidi, iftar, suhoor) and Eid Day with the certificate and thank-you wall. Everything else is behind a switch in `.env`, and every switch is off by default.
+
+| Switch | Turns on |
+|---|---|
+| `FEATURE_BONUS_POINTS` | Leader bonus points (2/4/6/8/10). When off, bonus points are left out of every total and leaderboard |
+| `FEATURE_COMEBACK` | The private comeback message on the leaderboard |
+| `FEATURE_FORFEITS` | Khidmah tasks after a missed prayer |
+| `FEATURE_SCHOOL_CHECKIN` | School/uni prayer-room check-ins |
+| `FEATURE_RIDES` | Saath Chalo rides and the parent QR connection. Needs `FEATURE_PARENT_ROLE=true` too, because rides are between Parent accounts |
+| `FEATURE_SQUAD_VS_SQUAD` | The squad-vs-squad leaderboard tab |
+| `FEATURE_PARENT_ROLE` | The separate Parent role (children, per-child gifts, parent Eid view) |
+| `FEATURE_PARTNER_ROLE` | The separate Partner (business) role |
+
+Rules:
+
+- Only the exact value `true` turns a switch on. Anything else, including `TRUE`, `1` or an empty value, counts as off.
+- The switches are read on the server only, in `src/lib/features.ts`. Never add a `NEXT_PUBLIC_` copy.
+- When a switch is off, the feature disappears from menus, tabs, cards and the demo role switcher, its pages show "Page not found", and its server actions refuse with "This feature is switched off".
+- No data is deleted and the database schema does not change. Turning a switch back on shows the old data again.
+- The app reads the switches when it starts. Restart `npm run dev` or `npm start` after a change. On Vercel, change the environment variable, then redeploy.
+- With the Parent and Partner roles off, parents, elders and businesses all use the **Supporter** role (stored as Ansar). Existing Parent and Partner accounts are shown as Supporters and give gifts the same way.
+- **Under-13s with the Parent role off.** A child signs up with a username (no email) together with a parent or guardian, who enters their own email and ticks "I'm their parent or guardian and I agree". The same guardian email and tick are asked again when the child joins a squad, and the membership is stored as guardian-attested. This is a demo-grade fallback. Before any public launch, turn on `FEATURE_PARENT_ROLE=true` so under-13s can only be added from a parent's own account (the COPPA-grade path).
+
 ### Neon and Vercel (production)
 
 Production runs on Vercel with Neon Postgres (project linked in `.neon`, config in `neon.ts`).
