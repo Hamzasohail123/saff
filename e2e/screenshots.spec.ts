@@ -69,7 +69,7 @@ test.describe("Youth", () => {
     await settle(page);
     const sw = page.getByRole("switch", { name: "Demo: open window now" });
     if ((await sw.getAttribute("aria-checked")) !== "true") await sw.click();
-    await expect(page.getByTestId("live-qr")).toBeVisible({ timeout: 45_000 });
+    await expect(page.locator("[data-testid=live-qr]:visible")).toHaveCount(1, { timeout: 45_000 });
     const s = await db.squad.findUniqueOrThrow({ where: { inviteCode: "ELFAJR" } });
     const slotId = (await (await page.request.get(`/api/squads/${s.id}/qr`)).json()).slotId as string;
 
