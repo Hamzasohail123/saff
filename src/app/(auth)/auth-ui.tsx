@@ -18,7 +18,7 @@ export function Field({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block px-1 text-sm font-semibold">
+      <label htmlFor={id} className="block px-1 text-base font-semibold">
         {label}
       </label>
       <input id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy} className={inputClass} {...props} />
@@ -27,7 +27,7 @@ export function Field({
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="px-1 text-xs text-muted-foreground">
+        <p id={`${id}-hint`} data-small-label className="px-1 text-sm text-muted-foreground">
           {hint}
         </p>
       ) : null}
@@ -112,7 +112,7 @@ export function BrandMark({ title, subtitle }: { title: string; subtitle: string
         صف
       </span>
       <h1 className="font-heading text-[28px] leading-tight font-extrabold">{title}</h1>
-      <p className="max-w-xs text-sm text-sky-ink-muted">{subtitle}</p>
+      <p className="max-w-xs text-base text-sky-ink-muted">{subtitle}</p>
     </header>
   );
 }

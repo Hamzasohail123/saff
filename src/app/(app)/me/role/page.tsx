@@ -3,32 +3,34 @@ import { Car, Check, HandHeart, LogOut, MoonStar, Store, UserRound, type LucideI
 import type { Metadata } from "next";
 import { PageTransition } from "@/components/saff/page-transition";
 import { requireUser } from "@/lib/auth/current-user";
-import { ROLE_LABELS } from "@/lib/roles";
+import { loadFeatures } from "@/lib/features";
+import { ROLE_LABELS, visibleRole, visibleRoles } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { logout, switchRole } from "@/server/actions/auth";
 
 export const metadata: Metadata = { title: "Switch role" };
 
 const ICONS: Record<Role, LucideIcon> = { LEADER: MoonStar, MEMBER: UserRound, PARENT: Car, ANSAR: HandHeart, PARTNER: Store };
-const ORDER: Role[] = ["LEADER", "MEMBER", "PARENT", "ANSAR", "PARTNER"];
-
 export default async function RolePage() {
-  const user = await requireUser();
-  const roles = ORDER.filter((r) => user.roles.includes(r));
+  const [user, f] = await Promise.all([requireUser(), loadFeatures()]);
+  const current = visibleRole(user.activeRole, f);
+  // A shown role submits a role the user really holds (e.g. Supporter shown for a Parent account)
+  const held = (shown: Role): Role => (user.roles.includes(shown) ? shown : user.roles.find((r) => visibleRole(r, f) === shown)!);
+  const roles = visibleRoles(user.roles, f);
   return (
     <PageTransition className="space-y-5">
       <header className="pt-2 text-sky-ink">
         <h1 className="font-heading text-[28px] leading-tight font-extrabold">Switch role</h1>
-        <p className="text-sm text-sky-ink-muted">One account, many hats. Pick the one you&apos;re wearing now.</p>
+        <p className="text-base text-sky-ink-muted">One account, many hats. Pick the one you&apos;re wearing now.</p>
       </header>
 
       <ul className="space-y-2.5">
         {roles.map((role) => {
           const Icon = ICONS[role];
-          const active = role === user.activeRole;
+          const active = role === current;
           return (
             <li key={role}>
-              <form action={switchRole.bind(null, role)}>
+              <form action={switchRole.bind(null, held(role))}>
                 <button
                   type="submit"
                   disabled={active}
@@ -48,7 +50,10 @@ export default async function RolePage() {
                     <Icon className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-heading text-base font-bold">{ROLE_LABELS[role].label}</span>
+                    <span className="block font-heading text-base font-bold">
+                      {ROLE_LABELS[role].label}
+                      {ROLE_LABELS[role].sub && <span className="ml-1.5 text-sm font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
+                    </span>
                     <span className="block text-sm text-muted-foreground">{ROLE_LABELS[role].blurb}</span>
                   </span>
                   {active && <Check className="size-5 text-emerald" aria-label="Current role" />}
@@ -62,7 +67,7 @@ export default async function RolePage() {
       <form action={logout}>
         <button
           type="submit"
-          className="glass flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+          className="glass flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
         >
           <LogOut className="size-4" aria-hidden />
           Log out

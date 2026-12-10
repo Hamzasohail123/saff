@@ -12,11 +12,20 @@ export async function applyTheme(page: Page, theme: Theme) {
 export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "saff-demo-2026";
 export const E2E_DOMAIN = "e2e.saff.test";
 
-/** One tap on the login page's demo switcher ("Leader", "Member", ...). */
-export async function demoLogin(page: Page, role: "Leader" | "Member" | "Parent" | "Ansar" | "Partner") {
+export type DemoRoleName = "Leader" | "Youth" | "Member" | "Supporter" | "Ansar" | "Parent" | "Partner";
+
+/** The demo button's name. Member/Youth and Ansar/Supporter match both the old and the new labels. */
+export function demoButtonName(role: DemoRoleName): string | RegExp {
+  if (role === "Member" || role === "Youth") return /^Enter as (Youth|Member)\b/;
+  if (role === "Ansar" || role === "Supporter") return /^Enter as (Supporter|Ansar)\b/;
+  return `Enter as ${role}`;
+}
+
+/** One tap on the login page's demo switcher ("Leader", "Youth", "Supporter", ...). */
+export async function demoLogin(page: Page, role: DemoRoleName) {
   await page.goto("/login");
   await settle(page);
-  await page.getByRole("button", { name: `Enter as ${role}` }).click();
+  await page.getByRole("button", { name: demoButtonName(role) }).click();
   await page.waitForURL("**/home");
   await settle(page);
 }

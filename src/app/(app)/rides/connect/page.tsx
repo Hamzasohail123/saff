@@ -1,10 +1,11 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { GlassCard } from "@/components/saff/glass-card";
 import { PageTransition } from "@/components/saff/page-transition";
 import { requireUser } from "@/lib/auth/current-user";
+import { loadFeatures, ridesOn } from "@/lib/features";
 import { db } from "@/lib/db";
 import { RIDE_LINK_TTL_MS, signRideLinkToken } from "@/lib/ride-link-token";
 import { PageHeader } from "../../squad/page-header";
@@ -27,6 +28,8 @@ async function freshCode(userId: string) {
 }
 
 export default async function ConnectPage() {
+  const f = await loadFeatures();
+  if (!ridesOn(f)) notFound();
   const user = await requireUser();
   if (!user.roles.includes("PARENT")) redirect("/home");
   const { dataUrl, expiresAt } = await freshCode(user.id);

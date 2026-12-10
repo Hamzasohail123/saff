@@ -19,6 +19,8 @@ const ICONS: Record<DemoRole, { icon: LucideIcon; tint: string }> = {
 export interface DemoOption {
   role: DemoRole;
   label: string;
+  /** Small secondary label, e.g. "Ansar" next to "Supporter". */
+  sub?: string;
   who: string;
 }
 
@@ -42,7 +44,14 @@ function RoleButton({ option, index }: { option: DemoOption; index: number }) {
         <Icon className="size-5.5" strokeWidth={2.2} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-heading text-base font-bold">{mine ? "Opening…" : `Enter as ${option.label}`}</span>
+        <span className="block font-heading text-base font-bold">
+          {mine ? "Opening…" : `Enter as ${option.label}`}
+          {!mine && option.sub && (
+            <span data-small-label className="ml-1.5 text-xs font-semibold text-muted-foreground" aria-hidden>
+              ({option.sub})
+            </span>
+          )}
+        </span>
         <span className="block truncate text-sm text-muted-foreground">{option.who}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -50,20 +59,20 @@ function RoleButton({ option, index }: { option: DemoOption; index: number }) {
   );
 }
 
-/** Judge role switcher: five one-tap demo logins. Only rendered when DEMO_MODE=true. */
+/** Judge role switcher: one-tap demo logins for the roles that are switched on. Only rendered when DEMO_MODE=true. */
 export function DemoSwitcher({ options, next }: { options: DemoOption[]; next: string }) {
   const [state, action] = useActionState<FormState, FormData>(demoLogin, {});
   return (
     <section id="demo" aria-labelledby="demo-heading" className="scroll-mt-6 space-y-3">
       <div className="flex items-center gap-3 px-1">
         <span className="h-px flex-1 bg-border" aria-hidden />
-        <h2 id="demo-heading" className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+        <h2 id="demo-heading" data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
           Or try the demo
         </h2>
         <span className="h-px flex-1 bg-border" aria-hidden />
       </div>
-      <p className="px-1 text-center text-sm text-muted-foreground">
-        No sign-up. Pick a role and look around, the data is made up.
+      <p className="px-1 text-center text-base text-muted-foreground">
+        Pick who you are. The data is made up.
       </p>
       <form action={action} className="space-y-2.5">
         <input type="hidden" name="next" value={next} />

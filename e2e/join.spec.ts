@@ -67,7 +67,7 @@ test.describe("join by invite", () => {
   test("logged-out preview shows faces and a count, never names", async ({ page }) => {
     await page.goto("/join/ELFAJR");
     await expect(page.getByRole("heading", { name: "East London Fajr Squad" })).toBeVisible();
-    await expect(page.getByTestId("member-count")).toContainText("11 brothers in the row");
+    await expect(page.getByTestId("member-count")).toContainText("11 in the squad");
     const text = await page.locator("main, body").first().innerText();
     for (const name of ["Yusuf", "Ibrahim", "Bilal", "Omar"]) expect(text).not.toContain(name);
     expect(await page.getByRole("img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("alt")).filter(Boolean))).toEqual([]);

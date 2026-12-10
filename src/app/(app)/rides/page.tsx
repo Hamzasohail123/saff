@@ -2,7 +2,7 @@ import type { Prisma, RideStatus } from "@prisma/client";
 import { Car, ChevronRight, MapPin, MessageCircleOff, QrCode, ShieldCheck, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/saff/avatar";
 import { EmptyState } from "@/components/saff/empty-state";
@@ -10,6 +10,7 @@ import { GlassCard } from "@/components/saff/glass-card";
 import { PageTransition } from "@/components/saff/page-transition";
 import { AutoRefresh } from "@/hooks/use-auto-refresh";
 import { requireUser } from "@/lib/auth/current-user";
+import { loadFeatures, ridesOn } from "@/lib/features";
 import { db } from "@/lib/db";
 import { formatTime } from "@/lib/format";
 import { DONE_STATUSES, isTrustedLink, OPEN_STATUSES, TIMELINE } from "@/lib/rides";
@@ -31,6 +32,8 @@ const RIDE_INCLUDE = {
 const first = (name: string) => name.split(" ")[0];
 
 export default async function RidesPage() {
+  const f = await loadFeatures();
+  if (!ridesOn(f)) notFound();
   const user = await requireUser();
   if (!user.roles.includes("PARENT")) redirect("/home");
   const now = new Date();

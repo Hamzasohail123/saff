@@ -1,9 +1,11 @@
 import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Avatar } from "@/components/saff/avatar";
 import { GlassCard } from "@/components/saff/glass-card";
 import { PageTransition } from "@/components/saff/page-transition";
 import { requireUser } from "@/lib/auth/current-user";
+import { loadFeatures } from "@/lib/features";
 import { db } from "@/lib/db";
 import { confirmConsent } from "@/server/actions/membership";
 import { PageHeader } from "../../squad/page-header";
@@ -14,6 +16,8 @@ export const metadata: Metadata = { title: "Your children" };
 const AGE = { UNDER_13: "Under 13", TEEN_13_17: "13–17", ADULT_18_PLUS: "18+" } as const;
 
 export default async function ChildrenPage() {
+  const f = await loadFeatures();
+  if (!f.parentRole) notFound();
   const parent = await requireUser("PARENT");
   const children = await db.user.findMany({
     where: { guardianId: parent.id },

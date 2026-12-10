@@ -12,6 +12,7 @@ import { PageTransition } from "@/components/saff/page-transition";
 import { SkeletonCard } from "@/components/saff/skeletons";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { loadFeatures } from "@/lib/features";
 import { isInviteCode, normalizeInviteCode } from "@/lib/invite-code";
 import { mapsLink } from "@/lib/squad-options";
 import { JoinForm } from "./join-form";
@@ -22,8 +23,9 @@ const PREVIEW_SPOTS = 7;
 
 async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"] }) {
   const code = normalizeInviteCode((await params).code);
-  const [user, squad] = await Promise.all([
+  const [user, f, squad] = await Promise.all([
     getCurrentUser(),
+    loadFeatures(),
     isInviteCode(code)
       ? db.squad.findUnique({
           where: { inviteCode: code },
@@ -59,9 +61,9 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
         <span lang="ar" aria-hidden data-logo className="block font-arabic text-5xl leading-none font-bold text-sky-accent light:text-gold drop-shadow-[0_4px_24px_var(--sky-accent)]">
           صف
         </span>
-        <p className="text-xs font-bold tracking-[0.14em] text-sky-ink-muted uppercase">You&apos;re invited to</p>
+        <p data-small-label className="text-xs font-bold tracking-[0.14em] text-sky-ink-muted uppercase">You&apos;re invited to</p>
         <h1 className="font-heading text-[28px] leading-tight font-extrabold">{squad.name}</h1>
-        <p className="text-sm text-sky-ink-muted">
+        <p className="text-base text-sky-ink-muted">
           {squad.masjidName} · {squad.city}
         </p>
       </header>
@@ -81,10 +83,10 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
           )}
         </ul>
         <p className="text-center font-heading text-lg font-bold" data-testid="member-count">
-          {count} {count === 1 ? "brother" : "brothers"} in the row
+          {count} in the squad
         </p>
         {user && (
-          <div className="space-y-2 border-t border-border pt-4 text-sm">
+          <div className="space-y-2 border-t border-border pt-4 text-base">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="text-muted-foreground">Led by</span>
               <span className="font-semibold">{squad.leader.name}</span>
@@ -99,7 +101,7 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
               href={mapsLink(squad.meetPoint, squad.city)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 font-semibold text-emerald underline-offset-4 hover:underline"
+              className="inline-flex min-h-12 items-center gap-2 font-semibold text-emerald underline-offset-4 hover:underline"
             >
               <MapPin className="size-4" aria-hidden />
               Meet at {squad.meetPoint}
@@ -118,21 +120,21 @@ async function JoinBody({ params }: { params: PageProps<"/join/[code]">["params"
           </Link>
           <Link
             href={`/login?next=${encodeURIComponent(next)}`}
-            className="glass flex h-12 w-full items-center justify-center rounded-full text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+            className="glass flex h-12 w-full items-center justify-center rounded-full text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
           >
             I already have an account
           </Link>
-          <p className="px-4 text-center text-xs text-muted-foreground">Under 13? A parent adds you from their account.</p>
+          {f.parentRole && <p className="px-4 text-center text-base text-muted-foreground">Under 13? A parent adds you from their account.</p>}
         </div>
       ) : already ? (
         <GlassCard className="space-y-3 text-center">
           <p className="font-heading text-lg font-bold">You&apos;re already in this squad</p>
-          <Link href="/home" className="inline-flex min-h-11 items-center justify-center rounded-full bg-emerald px-6 font-semibold text-primary-foreground">
+          <Link href="/home" className="inline-flex min-h-12 items-center justify-center rounded-full bg-emerald px-6 font-semibold text-primary-foreground">
             Go to Home
           </Link>
         </GlassCard>
       ) : (
-        <JoinForm code={squad.inviteCode} ageBand={user.ageBand} squadName={squad.name} />
+        <JoinForm code={squad.inviteCode} ageBand={user.ageBand} squadName={squad.name} parentRole={f.parentRole} />
       )}
     </div>
   );

@@ -1,11 +1,13 @@
 import { BadgeCheck, Clock3, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Avatar } from "@/components/saff/avatar";
 import { EmptyState } from "@/components/saff/empty-state";
 import { GlassCard } from "@/components/saff/glass-card";
 import { PageTransition } from "@/components/saff/page-transition";
 import { AutoRefresh } from "@/hooks/use-auto-refresh";
 import { requireUser } from "@/lib/auth/current-user";
+import { loadFeatures } from "@/lib/features";
 import { db } from "@/lib/db";
 import { SCHOOL_POINTS } from "@/lib/points";
 import { PRAYER_LABELS, dateKeyIn } from "@/lib/schedule";
@@ -22,6 +24,8 @@ const STATUS = {
 } as const;
 
 export default async function SchoolCheckInPage() {
+  const f = await loadFeatures();
+  if (!f.schoolCheckin) notFound();
   const user = await requireUser();
   const squad = await getMySquad({ id: user.id, activeRole: "MEMBER" });
   const back = { href: "/checkin", label: "Check-in" };

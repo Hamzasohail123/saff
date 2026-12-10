@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { AppShell } from "@/components/saff/app-shell";
 import { PageTransition } from "@/components/saff/page-transition";
 import { SkeletonCard } from "@/components/saff/skeletons";
-import { DEMO_ACCOUNTS, isDemoMode, type DemoRole } from "@/lib/demo";
+import { DEMO_ACCOUNTS, demoRoles, isDemoMode } from "@/lib/demo";
+import { loadFeatures } from "@/lib/features";
+import { ROLE_LABELS } from "@/lib/roles";
 import { BrandMark } from "../auth-ui";
 import { DemoSwitcher } from "./demo-switcher";
 import { LoginForm } from "./login-form";
@@ -15,9 +17,11 @@ async function LoginBody({ searchParams }: { searchParams: PageProps<"/login">["
   const next = typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/home";
   // Read at request time so DEMO_MODE can be switched off without a rebuild
   const demo = isDemoMode();
-  const options = (Object.keys(DEMO_ACCOUNTS) as DemoRole[]).map((role) => ({
+  const f = await loadFeatures();
+  const options = demoRoles(f).map((role) => ({
     role,
     label: DEMO_ACCOUNTS[role].label,
+    sub: ROLE_LABELS[role].sub,
     who: DEMO_ACCOUNTS[role].who,
   }));
   return (
