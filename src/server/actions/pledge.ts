@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { featureOff, getFeatures } from "@/lib/features";
 import { normalizeInviteCode } from "@/lib/invite-code";
 import { MILESTONE_OPTIONS } from "@/lib/rewards";
 import { dateKeyIn } from "@/lib/schedule";
@@ -67,10 +68,12 @@ export type PledgeInput = z.input<typeof pledgeInput>;
 export async function createPledge(input: PledgeInput): Promise<Result> {
   const user = await requireUser();
   const giverType = GIVER_TYPE[user.activeRole];
-  if (!giverType) return { ok: false, error: "Switch to Ansar, Partner or Parent to make a pledge" };
+  if (!giverType) return { ok: false, error: "Switch to Supporter to offer a gift" };
   const parsed = pledgeInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the pledge" };
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the gift" };
   const v = parsed.data;
+  // Gifts set aside for one child belong to the Parent role
+  if (v.recipientUserId && !getFeatures().parentRole) return featureOff();
 
   const squad = await db.squad.findUnique({ where: { id: v.squadId }, select: { id: true, name: true, isDemo: true, timezone: true } });
   if (!squad || squad.isDemo !== user.isDemo) return { ok: false, error: "Pick a squad first" };

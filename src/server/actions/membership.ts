@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth/current-user";
 import { hashPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { FEATURE_OFF, getFeatures } from "@/lib/features";
 import { isInviteCode, normalizeInviteCode } from "@/lib/invite-code";
 
 export interface MembershipState {
@@ -29,6 +30,11 @@ const joinSchema = z.object({
   guardianEmail: z.union([z.literal(""), z.email("That email doesn't look right").trim().toLowerCase().max(200)]),
 });
 
+const childJoinSchema = z.object({
+  consent: z.literal(true, { error: "Your parent or guardian needs to tick this" }),
+  guardianEmail: z.email("Add your parent or guardian's email").trim().toLowerCase().max(200),
+});
+
 /**
  * Join a squad with an invite code (plan.md checkpoint 9). Adults join straight away,
  * 13–17s must confirm a parent/guardian knows (SELF_ATTESTED), under-13s only via a parent.
@@ -37,7 +43,25 @@ export async function joinSquad(code: string, _prev: MembershipState, formData: 
   const user = await requireUser();
   const squad = await squadByCode(code);
   if (!squad) return { error: "That code doesn't match a squad" };
-  if (user.ageBand === "UNDER_13") return { error: "Ask your parent to add you" };
+  if (user.ageBand === "UNDER_13") {
+    // With the Parent role on, under-13s join only through a parent account (COPPA)
+    if (getFeatures().parentRole) return { error: "Ask your parent to add you" };
+    // Parent role off: the guardian's email and tick are both required (guardian-attested)
+    const guardianEmail = String(formData.get("guardianEmail") ?? "");
+    const child = childJoinSchema.safeParse({ consent: formData.get("consent") === "on", guardianEmail });
+    if (!child.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of child.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+      return { fieldErrors, values: { guardianEmail } };
+    }
+    await db.squadMember.upsert({
+      where: { squadId_userId: { squadId: squad.id, userId: user.id } },
+      create: { squadId: squad.id, userId: user.id, consentStatus: "SELF_ATTESTED", guardianEmail: child.data.guardianEmail },
+      update: {},
+    });
+    if (user.activeRole !== "MEMBER") await createSession(user.id, "MEMBER");
+    redirect("/home?joined=1");
+  }
 
   const parsed = joinSchema.safeParse({ consent: formData.get("consent") === "on", guardianEmail: formData.get("guardianEmail") ?? "" });
   if (!parsed.success) return { fieldErrors: { guardianEmail: parsed.error.issues[0].message }, values: { guardianEmail: String(formData.get("guardianEmail") ?? "") } };
@@ -75,6 +99,7 @@ const childSchema = z.object({
 
 /** A parent creates a child account (username + password) and can join it to a squad in one go. */
 export async function addChild(_prev: MembershipState, formData: FormData): Promise<MembershipState> {
+  if (!getFeatures().parentRole) return { error: FEATURE_OFF };
   const parent = await requireUser("PARENT");
   if (parent.ageBand !== "ADULT_18_PLUS") return { error: "Only adults can add a child" };
   const values = {
@@ -129,6 +154,7 @@ async function ownChild(parentId: string, childId: string) {
 
 /** Parent joins their own child to a squad: consent is confirmed by the guardian. */
 export async function joinChildToSquad(childId: string, _prev: MembershipState, formData: FormData): Promise<MembershipState> {
+  if (!getFeatures().parentRole) return { error: FEATURE_OFF };
   const parent = await requireUser("PARENT");
   const child = await ownChild(parent.id, childId);
   if (!child) return { error: "You can only add your own children" };
@@ -145,6 +171,7 @@ export async function joinChildToSquad(childId: string, _prev: MembershipState, 
 
 /** Parent confirms a teen's self-attested consent for one squad. */
 export async function confirmConsent(membershipId: string) {
+  if (!getFeatures().parentRole) throw new Error(FEATURE_OFF);
   const parent = await requireUser("PARENT");
   const membership = await db.squadMember.findUnique({ where: { id: membershipId }, include: { user: { select: { guardianId: true } } } });
   if (!membership || membership.user.guardianId !== parent.id) throw new Error("You can only confirm consent for your own children");

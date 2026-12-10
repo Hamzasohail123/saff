@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { featureOff, getFeatures } from "@/lib/features";
 import { forfeitById } from "@/lib/forfeits";
 import { memberMisses } from "@/lib/squad-stats";
 
@@ -13,6 +14,7 @@ const id = z.string().min(1).max(40);
 
 /** Member privately picks a khidmah task for a prayer they missed. */
 export async function pickForfeit(slotId: string, taskId: string): Promise<Result> {
+  if (!getFeatures().forfeits) return featureOff();
   const user = await requireUser();
   const task = forfeitById(String(taskId));
   if (!id.safeParse(slotId).success || !task) return { ok: false, error: "Pick one of the tasks" };
@@ -29,6 +31,7 @@ export async function pickForfeit(slotId: string, taskId: string): Promise<Resul
 
 /** Member says the task is done; the leader still has to confirm. */
 export async function markForfeitDone(forfeitId: string): Promise<Result> {
+  if (!getFeatures().forfeits) return featureOff();
   const user = await requireUser();
   if (!id.safeParse(forfeitId).success) return { ok: false, error: "Not found" };
   const forfeit = await db.forfeit.findUnique({ where: { id: forfeitId } });
@@ -41,6 +44,7 @@ export async function markForfeitDone(forfeitId: string): Promise<Result> {
 
 /** Leader confirms the khidmah happened. */
 export async function confirmForfeit(forfeitId: string): Promise<Result> {
+  if (!getFeatures().forfeits) return featureOff();
   const user = await requireUser("LEADER");
   if (!id.safeParse(forfeitId).success) return { ok: false, error: "Not found" };
   const forfeit = await db.forfeit.findUnique({ where: { id: forfeitId }, include: { squad: { select: { leaderId: true } }, user: { select: { name: true } } } });

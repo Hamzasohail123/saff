@@ -10,6 +10,8 @@ import { createSession, destroySession } from "@/lib/auth/session";
 import { ROLES } from "@/lib/auth/token";
 import { DEMO_ACCOUNTS, isDemoMode, type DemoRole } from "@/lib/demo";
 import { db } from "@/lib/db";
+import { FEATURE_OFF, getFeatures, type Features } from "@/lib/features";
+import { roleEnabled } from "@/lib/roles";
 
 export interface FormState {
   error?: string;
@@ -28,9 +30,9 @@ function safeNext(value: FormDataEntryValue | null | undefined) {
   return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/home";
 }
 
-/** The role a user acts as right after logging in. */
-function defaultRole(roles: Role[]): Role {
-  return ROLES.find((r) => roles.includes(r)) ?? "MEMBER";
+/** The role a user acts as right after logging in. Switched-off roles are skipped unless they hold nothing else. */
+function defaultRole(roles: Role[], f: Features = getFeatures()): Role {
+  return ROLES.find((r) => roles.includes(r) && roleEnabled(r, f)) ?? ROLES.find((r) => roles.includes(r)) ?? "MEMBER";
 }
 
 const loginSchema = z.object({
@@ -60,6 +62,7 @@ export async function demoLogin(_prev: FormState, formData: FormData): Promise<F
   const role = formData.get("role") as DemoRole;
   const account = Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role] : null;
   if (!account) return { error: "Pick one of the demo roles" };
+  if (!roleEnabled(role, getFeatures())) return { error: FEATURE_OFF };
 
   const user = await db.user.findUnique({ where: { email: account.email } });
   if (!user || !user.isDemo || !user.roles.includes(role)) {
@@ -87,7 +90,64 @@ const signupSchema = z
     }
   });
 
+const USERNAME = /^[a-z0-9._]{3,24}$/;
+
+const childSignupSchema = z.object({
+  name: z.string().trim().min(2, "Add your name").max(60, "Keep it under 60 characters"),
+  username: z.string().trim().toLowerCase().regex(USERNAME, "3–24 letters, numbers, dots or underscores"),
+  password: z.string().min(8, "At least 8 characters").max(200),
+  guardianEmail: z.email("Add your parent or guardian's email").trim().toLowerCase().max(200),
+  guardianConsent: z.literal(true, { error: "Your parent or guardian needs to tick this" }),
+});
+
+/**
+ * Under-13 signup when the Parent role is switched off (SAFF_SIMPLIFY.md §2): a username
+ * (no email of their own), made together with a parent or guardian who gives their email
+ * and ticks consent. The guardian email is asked again and stored when they join a squad.
+ */
+async function childSignup(formData: FormData): Promise<FormState> {
+  const values = {
+    name: String(formData.get("name") ?? ""),
+    username: String(formData.get("username") ?? ""),
+    guardianEmail: String(formData.get("guardianEmail") ?? ""),
+  };
+  const parsed = childSignupSchema.safeParse({
+    name: formData.get("name"),
+    username: formData.get("username"),
+    password: formData.get("password"),
+    guardianEmail: formData.get("guardianEmail"),
+    guardianConsent: formData.get("guardianConsent") === "on",
+  });
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    return { fieldErrors, values };
+  }
+  const v = parsed.data;
+  try {
+    const user = await db.user.create({
+      data: {
+        name: v.name,
+        username: v.username,
+        passwordHash: await hashPassword(v.password),
+        roles: ["MEMBER"],
+        ageBand: "UNDER_13",
+        avatarSeed: randomBytes(6).toString("hex"),
+      },
+    });
+    await createSession(user.id, "MEMBER");
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { fieldErrors: { username: "That username is taken, try another" }, values };
+    }
+    throw e;
+  }
+  redirect(safeNext(formData.get("next")));
+}
+
 export async function signup(_prev: FormState, formData: FormData): Promise<FormState> {
+  const f = getFeatures();
+  if (formData.get("ageBand") === "UNDER_13" && !f.parentRole) return childSignup(formData);
   const parsed = signupSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -109,6 +169,9 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
   const v = parsed.data;
   // Under-13s join only through a parent account (COPPA)
   if (v.ageBand === "UNDER_13") return { error: "Ask your parent to add you" };
+  if (v.ageBand === "ADULT_18_PLUS" && v.roles.some((r) => !roleEnabled(r, f))) {
+    return { fieldErrors: { roles: "Pick Youth, Leader or Supporter" }, values };
+  }
 
   // Teens are members only; leading, driving and pledging are adult roles
   const roles: Role[] = v.ageBand === "ADULT_18_PLUS" ? v.roles : ["MEMBER"];
@@ -125,7 +188,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
         businessName: roles.includes("PARTNER") ? v.businessName : null,
       },
     });
-    await createSession(user.id, defaultRole(roles));
+    await createSession(user.id, defaultRole(roles, f));
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return { fieldErrors: { email: "That email already has an account. Log in instead?" }, values };
@@ -138,6 +201,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
 export async function switchRole(role: Role) {
   const user = await requireUser();
   if (!user.roles.includes(role)) throw new Error("You don't have that role");
+  if (!roleEnabled(role, getFeatures())) throw new Error(FEATURE_OFF);
   await createSession(user.id, role);
   redirect("/home");
 }

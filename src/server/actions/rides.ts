@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { featureOff, getFeatures, ridesOn } from "@/lib/features";
 import { verifyRideLinkToken } from "@/lib/ride-link-token";
 import { linkPair, OPEN_STATUSES, transition, type RideAction } from "@/lib/rides";
 import { connectedToSquad, findLink, isTrusted, stamp } from "@/lib/rides-data";
@@ -20,6 +21,7 @@ async function requireParent() {
 
 /** A parent asks for a ride for their own child to one of the squad's coming prayers. */
 export async function requestRide(childId: string, slotId: string): Promise<Result> {
+  if (!ridesOn(getFeatures())) return featureOff();
   const user = await requireParent();
   if (!id.safeParse(childId).success || !id.safeParse(slotId).success) return { ok: false, error: "Pick a child and a prayer" };
   const child = await db.user.findFirst({ where: { id: childId, guardianId: user.id }, select: { id: true, name: true } });
@@ -50,6 +52,7 @@ const MESSAGES: Record<RideAction, string> = {
 
 /** Offer, approve, decline, cancel, picked up, dropped home. The state machine decides who may. */
 export async function rideAction(rideId: string, action: RideAction): Promise<Result> {
+  if (!ridesOn(getFeatures())) return featureOff();
   const user = await requireParent();
   if (!id.safeParse(rideId).success || !(action in MESSAGES) || action === "arrive") return { ok: false, error: "Not found" };
   const ride = await db.ride.findUnique({ where: { id: rideId } });
@@ -94,6 +97,7 @@ export type ScanResult = { ok: true; verified: boolean; name: string } | { ok: f
 
 /** Scanning another parent's code (from /rides/connect/scan, run by a client effect, never on GET). */
 export async function scanParent(token: string): Promise<ScanResult> {
+  if (!ridesOn(getFeatures())) return featureOff();
   const user = await requireParent();
   const v = verifyRideLinkToken(String(token ?? ""), Date.now());
   if (!v.ok) return { ok: false, error: v.reason === "expired" ? "That code expired. Ask them to open a fresh one" : "That code isn't a Saath Chalo code" };
@@ -107,6 +111,7 @@ export async function scanParent(token: string): Promise<ScanResult> {
 
 /** Demo only: both demo parents "scan" each other, standing in for meeting at the masjid. */
 export async function demoSimulateScan(otherId: string): Promise<Result> {
+  if (!ridesOn(getFeatures())) return featureOff();
   const user = await requireParent();
   if (!user.isDemo) return { ok: false, error: "Only in the demo" };
   if (!id.safeParse(otherId).success || otherId === user.id) return { ok: false, error: "Pick a parent" };
@@ -120,6 +125,7 @@ export async function demoSimulateScan(otherId: string): Promise<Result> {
 
 /** Block or unblock a connected parent. A block hides rides both ways; only the blocker can lift it. */
 export async function setBlocked(otherId: string, blocked: boolean): Promise<Result> {
+  if (!ridesOn(getFeatures())) return featureOff();
   const user = await requireParent();
   if (!id.safeParse(otherId).success) return { ok: false, error: "Not found" };
   const link = await findLink(user.id, otherId);

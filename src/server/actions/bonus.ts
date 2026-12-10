@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { featureOff, getFeatures } from "@/lib/features";
 import { BONUS_CATEGORIES, BONUS_VALUES, bonusFits, dailyBonusCap } from "@/lib/points";
 import { activeChallenge, addDays, dateKeyIn, scheduledPrayers } from "@/lib/schedule";
 import { getLedSquad } from "@/lib/squads";
@@ -34,6 +35,7 @@ async function leaderAndMember(userId: string) {
 
 /** Leader awards 2/4/6/8/10 in a category. The day's total can't pass that day's jama'ah points. */
 export async function awardBonus(input: { userId: string; category: string; points: number; note?: string }): Promise<Result> {
+  if (!getFeatures().bonusPoints) return featureOff();
   const parsed = bonusInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the bonus" };
   const ctx = await leaderAndMember(parsed.data.userId);

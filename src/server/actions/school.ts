@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getPrayerDay } from "@/lib/aladhan";
 import { requireUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import { featureOff, getFeatures } from "@/lib/features";
 import { checkInPoints } from "@/lib/points";
 import { buildSlots, dateKeyIn, PRAYER_LABELS, readOffsets } from "@/lib/schedule";
 import { getMySquad } from "@/lib/squads";
@@ -16,6 +17,7 @@ const prayerInput = z.enum(["DHUHR", "ASR"]);
 
 /** Member: "I prayed Dhuhr/Asr in jama'ah at school or uni today". An MSA lead confirms it. */
 export async function requestSchoolCheckIn(prayer: "DHUHR" | "ASR"): Promise<Result> {
+  if (!getFeatures().schoolCheckin) return featureOff();
   const user = await requireUser("MEMBER");
   const parsed = prayerInput.safeParse(prayer);
   if (!parsed.success) return { ok: false, error: "School check-in is for Dhuhr or Asr" };
@@ -55,6 +57,7 @@ const decideInput = z.object({ requestId: z.string().min(1).max(40), approve: z.
 
 /** MSA lead (or the squad leader) confirms a same-day school request → 5 points. */
 export async function decideSchoolCheckIn(requestId: string, approve: boolean): Promise<Result> {
+  if (!getFeatures().schoolCheckin) return featureOff();
   const user = await requireUser();
   const parsed = decideInput.safeParse({ requestId, approve });
   if (!parsed.success) return { ok: false, error: "Not found" };
