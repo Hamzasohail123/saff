@@ -43,10 +43,6 @@ test.describe("welcome and auth", () => {
     await shootAfter(page, "signup-adult", "/signup", () => page.getByText("18+").click());
     if (!flags.parentRole) await shootAfter(page, "signup-under13", "/signup", () => page.getByText("Under 13").click());
   });
-
-  test("not found", async ({ page }) => {
-    await shoot(page, "not-found", "/no-such-page");
-  });
 });
 
 test.describe("Youth", () => {
@@ -120,6 +116,8 @@ test.describe("Leader", () => {
     await shoot(page, "leader-rollcall", "/checkin?tab=rollcall");
     await shoot(page, "leader-invite", "/squad/invite");
     await shoot(page, "leader-rewards", "/rewards");
+    // Logged-in 404: an unknown URL (and, with rides off, /rides)
+    await shoot(page, "not-found", ridesOn ? "/no-such-page" : "/rides");
     if (flags.bonusPoints) {
       await shootAfter(page, "leader-bonus-sheet", "/squad/leader", async () => {
         await page.getByRole("list", { name: "Award a bonus" }).getByRole("button", { name: /Yusuf Khan/ }).click();
