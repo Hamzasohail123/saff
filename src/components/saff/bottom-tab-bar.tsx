@@ -46,7 +46,7 @@ export function BottomTabBar({ activeHref, rewardsBadge = false }: BottomTabBarP
         href={tab.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-semibold transition-colors",
+          "relative flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-xs font-semibold transition-colors",
           active ? "text-emerald" : "text-muted-foreground hover:text-foreground",
         )}
       >
@@ -75,7 +75,7 @@ export function BottomTabBar({ activeHref, rewardsBadge = false }: BottomTabBarP
           <Link
             href={CHECKIN}
             aria-current={checkinActive ? "page" : undefined}
-            className="group -mt-9 flex flex-col items-center gap-1 text-[11px] font-semibold text-foreground"
+            className="group -mt-9 flex min-w-12 flex-col items-center gap-1 text-xs font-semibold text-foreground"
           >
             <span
               className={cn(

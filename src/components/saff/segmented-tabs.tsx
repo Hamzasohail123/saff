@@ -41,7 +41,7 @@ export function SegmentedTabs({
           <Tabs.Tab
             key={t.value}
             value={t.value}
-            className="relative z-10 flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-active:text-midnight"
+            className="relative z-10 flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-active:text-midnight"
           >
             {t.label}
           </Tabs.Tab>

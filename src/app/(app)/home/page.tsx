@@ -5,6 +5,7 @@ import {
   Car,
   ChevronRight,
   ClipboardCheck,
+  Gift,
   HandHeart,
   LogOut,
   MapPin,
@@ -30,7 +31,8 @@ import { RewardChest } from "@/components/saff/reward-chest";
 import { AutoRefresh } from "@/hooks/use-auto-refresh";
 import { requireUser, type CurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
-import { ROLE_LABELS } from "@/lib/roles";
+import { loadFeatures, type Features } from "@/lib/features";
+import { ROLE_LABELS, visibleRole, visibleRoles } from "@/lib/roles";
 import { mapsLink } from "@/lib/squad-options";
 import { getMySquad, type MySquad } from "@/lib/squads";
 import { cn } from "@/lib/utils";
@@ -42,32 +44,29 @@ import { GoingButton } from "./going-button";
 export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage({ searchParams }: PageProps<"/home">) {
-  const user = await requireUser();
+  const [user, f] = await Promise.all([requireUser(), loadFeatures()]);
+  const role = visibleRole(user.activeRole, f);
   const squadRole = user.activeRole === "MEMBER" || user.activeRole === "LEADER";
   const [squad, sp] = await Promise.all([squadRole ? getMySquad(user) : null, searchParams]);
 
   return (
     <PageTransition className="space-y-5">
-      <Header user={user} squadName={squad?.name} />
+      <Header user={user} role={role} squadName={squad?.name} />
       {sp.joined === "1" && squad && (
-        <p role="status" className="rounded-2xl bg-emerald px-4 py-3 text-sm font-bold text-primary-foreground">
-          You&apos;re in {squad.name}. Welcome to the row 💪
+        <p role="status" className="rounded-2xl bg-emerald px-4 py-3 text-base font-bold text-primary-foreground">
+          You&apos;re in {squad.name}. Welcome to your row (saff) 💪
         </p>
       )}
       {squad ? (
-        <SquadHome user={user} squad={squad} />
-      ) : user.activeRole === "PARENT" ? (
-        <ParentHome user={user} />
-      ) : user.activeRole === "ANSAR" || user.activeRole === "PARTNER" ? (
-        <EmptyState
-          icon={<HandHeart />}
-          title={user.activeRole === "PARTNER" ? "Feed the squad this Ramadan" : "Back the youth this Ramadan"}
-          body="Pledges for Eidi, iftar, suhoor and Eid breakfast live in the Rewards tab. Squads only ever show you headcounts, never names."
-        />
+        <SquadHome user={user} squad={squad} f={f} />
+      ) : role === "PARENT" ? (
+        <ParentHome user={user} rides={f.rides} />
+      ) : role === "ANSAR" || role === "PARTNER" ? (
+        <SupporterHome partner={role === "PARTNER"} />
       ) : (
         <NoSquad leader={user.activeRole === "LEADER"} />
       )}
-      <AccountRow user={user} />
+      <AccountRow canSwitch={visibleRoles(user.roles, f).length > 1} />
     </PageTransition>
   );
 }
@@ -79,20 +78,21 @@ function firstName(name: string) {
   return parts.find((p) => !TITLES.has(p.toLowerCase())) ?? parts[0];
 }
 
-function Header({ user, squadName }: { user: CurrentUser; squadName?: string }) {
+function Header({ user, role, squadName }: { user: CurrentUser; role: CurrentUser["activeRole"]; squadName?: string }) {
   return (
     <header className="flex items-center gap-4 pt-2 text-sky-ink">
       <Avatar seed={user.avatarSeed} name="" size="lg" ring />
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-sky-ink-muted">Salaam,</p>
+        <p className="text-base text-sky-ink-muted">Salaam,</p>
         <h1 className="truncate font-heading text-[28px] leading-tight font-extrabold">{firstName(user.name)}</h1>
-        {squadName && <p className="truncate text-sm font-semibold text-sky-ink-muted">{squadName}</p>}
+        {squadName && <p className="truncate text-base font-semibold text-sky-ink-muted">{squadName}</p>}
       </div>
       <span
         data-testid="active-role"
         className="glass shrink-0 self-start rounded-full px-3 py-1 text-xs font-bold text-foreground"
       >
-        {ROLE_LABELS[user.activeRole].label}
+        {ROLE_LABELS[role].label}
+        {ROLE_LABELS[role].sub && <span className="ml-1 font-semibold text-muted-foreground">({ROLE_LABELS[role].sub})</span>}
       </span>
     </header>
   );
@@ -100,12 +100,12 @@ function Header({ user, squadName }: { user: CurrentUser; squadName?: string }) 
 
 const PHASE_LABEL = {
   upcoming: "iqamah in",
-  adhan: "adhan's gone · iqamah in",
-  jamaah: "jama'ah is on",
+  adhan: "adhan called · iqamah in",
+  jamaah: "prayer has started",
 } as const;
 
-async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad }) {
-  const home = await loadSquadHome(user, squad);
+async function SquadHome({ user, squad, f }: { user: CurrentUser; squad: MySquad; f: Features }) {
+  const home = await loadSquadHome(user, squad, f);
   const { next } = home;
   const isLeader = user.activeRole === "LEADER" && squad.leaderId === user.id;
 
@@ -116,7 +116,7 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
           <GlassCard tone="sky" className="space-y-5" data-testid="next-prayer">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
                   {next.day === "today" ? "Next up" : "Tomorrow"}
                 </p>
                 <h2 className="font-heading text-[40px] leading-none font-extrabold">{next.label}</h2>
@@ -132,7 +132,7 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
             <Countdown
               target={next.slot.iqamahAt.toISOString()}
               label={`${next.label} ${PHASE_LABEL[next.phase]}`}
-              doneText="Jama'ah's on. Get in the row"
+              doneText="Prayer has started. Join the row"
             />
 
             <GoingButton
@@ -152,13 +152,13 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
             >
               <MapPin className="size-5 shrink-0 text-emerald" aria-hidden />
               <span className="min-w-0 flex-1">
-                <span className="block text-xs text-muted-foreground">Meet at</span>
-                <span className="line-clamp-2 block text-sm font-semibold">{squad.meetPoint}</span>
+                <span className="block text-sm text-muted-foreground">Meet at</span>
+                <span className="line-clamp-2 block text-base font-semibold">{squad.meetPoint}</span>
               </span>
-              <span className="shrink-0 text-xs font-semibold text-emerald">Open in Maps</span>
+              <span className="shrink-0 text-sm font-semibold text-emerald">Open in Maps</span>
             </a>
             {home.hijri && (
-              <p className="text-center text-xs text-muted-foreground">
+              <p data-small-label className="text-center text-xs text-muted-foreground">
                 {home.hijri.day} {home.hijri.month} {home.hijri.year} AH · {squad.masjidName}
               </p>
             )}
@@ -171,20 +171,20 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
           />
         )}
 
-        {isLeader && <LeaderTools approvals={home.approvals ?? 0} />}
+        {isLeader && <LeaderTools approvals={home.approvals ?? 0} onlyGifts={!f.forfeits && !f.schoolCheckin} />}
 
-        {home.forfeit && <ForfeitCard data={home.forfeit} />}
+        {f.forfeits && home.forfeit && <ForfeitCard data={home.forfeit} />}
 
         <div className="grid grid-cols-2 gap-3">
           <GlassCard className="flex flex-col items-center justify-center gap-1 p-4">
             <LanternStreak streak={home.streak} size={64} />
           </GlassCard>
           <GlassCard className="flex flex-col items-center justify-center gap-1 p-4 text-center">
-            <p className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Today</p>
+            <p data-small-label className="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">Today</p>
             <p className="font-heading text-[40px] leading-none font-extrabold text-emerald tabular-nums" data-testid="today-points">
               {home.todayPoints}
             </p>
-            <p className="text-sm font-semibold text-muted-foreground">points</p>
+            <p className="text-base font-semibold text-muted-foreground">points today</p>
           </GlassCard>
         </div>
 
@@ -200,12 +200,12 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
             />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-heading text-base leading-snug font-bold">{home.challengeCard.title}</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 {home.challengeCard.day > 0
                   ? `${home.challengeCard.total - home.challengeCard.day} days left in the challenge`
-                  : `${home.challengeCard.total} days of jama'ah`}
+                  : `${home.challengeCard.total} days of praying together`}
               </p>
-              <p className="text-sm font-semibold text-gold" data-testid="challenge-countdown">
+              <p className="text-base font-semibold text-gold" data-testid="challenge-countdown">
                 {home.challengeCard.countdown.days} {home.challengeCard.countdown.days === 1 ? "day" : "days"} to {home.challengeCard.countdown.to}
               </p>
             </div>
@@ -215,7 +215,7 @@ async function SquadHome({ user, squad }: { user: CurrentUser; squad: MySquad })
   );
 }
 
-function LeaderTools({ approvals }: { approvals: number }) {
+function LeaderTools({ approvals, onlyGifts }: { approvals: number; onlyGifts: boolean }) {
   return (
     <GlassCard tone="gold" className="space-y-3 p-4">
       <div className="flex items-center gap-2">
@@ -230,7 +230,7 @@ function LeaderTools({ approvals }: { approvals: number }) {
         Open check-in
       </Link>
       <div className="grid grid-cols-3 gap-2">
-        <ToolLink href="/squad/leader" icon={<ClipboardCheck className="size-5" aria-hidden />} label="Approvals" badge={approvals} />
+        <ToolLink href="/squad/leader" icon={<ClipboardCheck className="size-5" aria-hidden />} label={onlyGifts ? "Approve gifts" : "Approvals"} badge={approvals} />
         <ToolLink href="/squad/invite" icon={<UserPlus className="size-5" aria-hidden />} label="Invite" />
         <ToolLink href="/squad/settings" icon={<Settings className="size-5" aria-hidden />} label="Settings" />
       </div>
@@ -242,7 +242,7 @@ function ToolLink({ href, icon, label, badge }: { href: string; icon: ReactNode;
   return (
     <Link
       href={href}
-      className="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-background/50 px-2 py-2 text-xs font-semibold outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"
+      className="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl bg-background/50 px-2 py-2 text-center text-sm font-semibold outline-none transition-colors hover:bg-background/70 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"
     >
       {icon}
       {label}
@@ -281,7 +281,7 @@ function NoSquad({ leader }: { leader: boolean }) {
         <EmptyState
           icon={<UsersRound />}
           title="Nobody walks to Fajr alone"
-          body="Get the code from your imam or squad leader, or tap the link they sent."
+          body="Get the code from your squad leader, or tap the link they sent."
         />
       )}
       <GlassCard>
@@ -291,7 +291,7 @@ function NoSquad({ leader }: { leader: boolean }) {
   );
 }
 
-async function ParentHome({ user }: { user: CurrentUser }) {
+async function ParentHome({ user, rides }: { user: CurrentUser; rides: boolean }) {
   const children = await db.user.findMany({
     where: { guardianId: user.id },
     orderBy: { createdAt: "asc" },
@@ -314,19 +314,21 @@ async function ParentHome({ user }: { user: CurrentUser }) {
   }
   return (
     <>
-      <Link
-        href="/rides"
-        className="glass flex min-h-16 items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99]"
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald/12 text-emerald" aria-hidden>
-          <Car className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-heading text-base font-bold">Saath Chalo rides</span>
-          <span className="block text-sm text-muted-foreground">Lifts to the masjid with parents you’ve met</span>
-        </span>
-        <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-      </Link>
+      {rides && (
+        <Link
+          href="/rides"
+          className="glass flex min-h-16 items-center gap-3 rounded-3xl px-4 py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.99]"
+        >
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald/12 text-emerald" aria-hidden>
+            <Car className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-heading text-base font-bold">Saath Chalo rides</span>
+            <span className="block text-sm text-muted-foreground">Lifts to the masjid with parents you’ve met</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
       <GlassCard className="space-y-3 p-4">
         <h2 className="px-1 font-heading text-base font-bold">Your children</h2>
         <ul className="space-y-2">
@@ -344,7 +346,7 @@ async function ParentHome({ user }: { user: CurrentUser }) {
         </ul>
         <Link
           href="/me/children"
-          className="flex min-h-11 items-center justify-between rounded-2xl px-1 text-sm font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-h-12 items-center justify-between rounded-2xl px-1 text-base font-semibold text-emerald outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Manage children and consent
           <ChevronRight className="size-4" aria-hidden />
@@ -354,12 +356,31 @@ async function ParentHome({ user }: { user: CurrentUser }) {
   );
 }
 
-function AccountRow({ user }: { user: CurrentUser }) {
-  const btn =
-    "glass flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]";
+function SupporterHome({ partner }: { partner: boolean }) {
   return (
-    <div className={cn("grid gap-3", user.roles.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
-      {user.roles.length > 1 && (
+    <EmptyState
+      icon={<HandHeart />}
+      title={partner ? "Feed the squad this Ramadan" : "Back the youth this Ramadan"}
+      body="Give Eidi, an iftar or a suhoor to a squad. The leader says yes first. You only see the squad name, never the youth."
+      action={
+        <Link
+          href="/rewards/new"
+          className="inline-flex min-h-14 items-center gap-2 rounded-full bg-gold-fill px-7 text-lg font-bold text-midnight shadow-[0_12px_32px_-12px_rgb(250_204_21/0.9)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+        >
+          <Gift className="size-5" aria-hidden />
+          Offer a gift
+        </Link>
+      }
+    />
+  );
+}
+
+function AccountRow({ canSwitch }: { canSwitch: boolean }) {
+  const btn =
+    "glass flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]";
+  return (
+    <div className={cn("grid gap-3", canSwitch ? "grid-cols-2" : "grid-cols-1")}>
+      {canSwitch && (
         <Link href="/me/role" className={btn}>
           <ArrowLeftRight className="size-4" aria-hidden />
           Switch role

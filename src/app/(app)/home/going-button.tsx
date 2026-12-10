@@ -53,7 +53,7 @@ export function GoingButton({ slotId, prayer, myMode, me, others, squadSize }: G
 
   return (
     <div className="space-y-3">
-      <p id={`going-${slotId}`} className="px-1 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
+      <p id={`going-${slotId}`} data-small-label className="px-1 text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase">
         {mode ? "You're going" : "I'm going"}
       </p>
       <div role="group" aria-labelledby={`going-${slotId}`} className="grid grid-cols-2 gap-2">
@@ -91,7 +91,7 @@ export function GoingButton({ slotId, prayer, myMode, me, others, squadSize }: G
 
       <div className="flex min-h-10 items-center gap-3" aria-live="polite">
         {count > 0 && <AvatarStack people={goers.map((g) => ({ seed: g.avatarSeed, name: g.name }))} max={5} size="sm" />}
-        <p className="text-sm font-semibold" data-testid="going-copy">
+        <p className="text-base font-semibold" data-testid="going-copy">
           {copy}
         </p>
       </div>
@@ -99,7 +99,7 @@ export function GoingButton({ slotId, prayer, myMode, me, others, squadSize }: G
         <button
           type="button"
           onClick={() => choose(null)}
-          className="min-h-11 rounded-full px-1 text-sm font-semibold text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="min-h-12 rounded-full px-1 text-base font-semibold text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Can&apos;t make it after all
         </button>

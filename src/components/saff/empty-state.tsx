@@ -18,7 +18,7 @@ export function EmptyState({ icon, title, body, action, className }: EmptyStateP
         </div>
       )}
       <h3 className="text-lg font-bold">{title}</h3>
-      {body && <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">{body}</p>}
+      {body && <p className="max-w-xs text-base leading-relaxed text-muted-foreground">{body}</p>}
       {action && <div className="mt-1">{action}</div>}
     </div>
   );

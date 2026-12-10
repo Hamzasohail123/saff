@@ -74,7 +74,7 @@ export function LanternStreak({ streak, size = 96, showLabel = true, className }
         </g>
       </svg>
       {showLabel && (
-        <p className="text-center text-sm font-semibold tabular-nums">
+        <p className="text-center text-base font-semibold tabular-nums">
           {lit ? (
             <>
               <span className="text-gold">{days}</span> day streak

@@ -6,7 +6,7 @@ import type { Challenge, Prayer, Squad } from "@prisma/client";
 import { isDemoOpen } from "@/lib/checkin-window";
 import { comebackMessage, type Comeback } from "@/lib/comeback";
 import { db } from "@/lib/db";
-import { rankRows, squadVsSquad } from "@/lib/leaderboard";
+import { rankRows, squadVsSquad, sumPoints } from "@/lib/leaderboard";
 import { activeChallenge, addDays, dateKeyIn, PRAYER_LABELS, scheduledPrayers, slotClosesAt } from "@/lib/schedule";
 import { personalStreak, squadStreak, type SquadDay } from "@/lib/streaks";
 
@@ -31,20 +31,21 @@ function isScheduled(squad: SquadWithChallenges, date: string, prayer: Prayer) {
   return scheduledPrayers(squad, activeChallenge(squad.challenges, date), date).includes(prayer);
 }
 
-/** Points per member between two date keys (check-ins + leader bonuses). */
-async function scores(squadId: string, from: string, to: string): Promise<Map<string, number>> {
-  const out = new Map<string, number>();
-  if (to < from) return out;
+/** Points per member between two date keys (check-ins, plus leader bonuses when that switch is on). */
+async function scores(squadId: string, from: string, to: string, includeBonus: boolean): Promise<Map<string, number>> {
+  if (to < from) return new Map();
   const [checkIns, bonuses] = await Promise.all([
     db.checkIn.groupBy({
       by: ["userId"],
       where: { removedAt: null, slot: { squadId, date: { gte: from, lte: to } } },
       _sum: { points: true },
     }),
-    db.bonusAward.groupBy({ by: ["userId"], where: { squadId, date: { gte: from, lte: to } }, _sum: { points: true } }),
+    includeBonus
+      ? db.bonusAward.groupBy({ by: ["userId"], where: { squadId, date: { gte: from, lte: to } }, _sum: { points: true } })
+      : [],
   ]);
-  for (const r of [...checkIns, ...bonuses]) out.set(r.userId, (out.get(r.userId) ?? 0) + (r._sum.points ?? 0));
-  return out;
+  const rows = (list: { userId: string; _sum: { points: number | null } }[]) => list.map((r) => ({ key: r.userId, points: r._sum.points ?? 0 }));
+  return sumPoints(rows(checkIns), rows(bonuses), includeBonus);
 }
 
 export interface BoardRow {
@@ -57,8 +58,15 @@ export interface BoardRow {
   isYou: boolean;
 }
 
-/** The in-squad leaderboard, squad streak and (for the viewer only) their comeback card. */
-export async function loadBoard(squad: SquadWithChallenges, viewerId: string, now: Date) {
+export interface BoardOptions {
+  /** FEATURE_BONUS_POINTS: add leader bonuses to the totals. */
+  includeBonus: boolean;
+  /** FEATURE_COMEBACK: compute the viewer's comeback card. */
+  comeback: boolean;
+}
+
+/** The in-squad leaderboard, squad streak and (for the viewer only, when switched on) their comeback card. */
+export async function loadBoard(squad: SquadWithChallenges, viewerId: string, now: Date, opts: BoardOptions) {
   const today = dateKeyIn(squad.timezone, now);
   const period = leaderboardPeriod(squad.challenges, today);
   const yesterday = addDays(today, -1);
@@ -69,8 +77,8 @@ export async function loadBoard(squad: SquadWithChallenges, viewerId: string, no
       where: { squadId: squad.id, isLeader: false },
       select: { joinedAt: true, user: { select: { id: true, name: true, avatarSeed: true } } },
     }),
-    scores(squad.id, period.from, period.to),
-    scores(squad.id, period.from, yesterday < period.to ? yesterday : period.to),
+    scores(squad.id, period.from, period.to, opts.includeBonus),
+    opts.comeback ? scores(squad.id, period.from, yesterday < period.to ? yesterday : period.to, opts.includeBonus) : new Map<string, number>(),
     db.checkIn.findMany({
       where: { removedAt: null, slot: { squadId: squad.id, date: { gte: since, lte: today } } },
       select: { userId: true, slot: { select: { date: true, prayer: true } } },
@@ -124,7 +132,7 @@ export async function loadBoard(squad: SquadWithChallenges, viewerId: string, no
   // Comeback: only computed for the viewer, from numbers only
   let comeback: Comeback | null = null;
   const me = rows.find((r) => r.isYou);
-  if (me) {
+  if (me && opts.comeback) {
     const yRanked = yesterday >= period.from ? rankRows(rows.map((r) => ({ id: r.id, name: r.name, points: yScores.get(r.id) ?? 0 }))) : null;
     const missedLast = await missedMostRecent(squad, viewerId, now);
     comeback = comebackMessage({
@@ -171,7 +179,7 @@ async function missedMostRecent(squad: SquadWithChallenges, userId: string, now:
 }
 
 /** Squad vs squad over the viewer's period: totals and per-member only, never names. */
-export async function loadSquadVsSquad(squad: SquadWithChallenges, period: Period) {
+export async function loadSquadVsSquad(squad: SquadWithChallenges, period: Period, includeBonus: boolean) {
   const squads = await db.squad.findMany({
     where: { isDemo: squad.isDemo },
     select: { id: true, name: true, city: true, _count: { select: { members: { where: { isLeader: false } } } } },
@@ -182,11 +190,15 @@ export async function loadSquadVsSquad(squad: SquadWithChallenges, period: Perio
       where: { squadId: { in: ids }, date: { gte: period.from, lte: period.to } },
       select: { squadId: true, checkIns: { where: { removedAt: null }, select: { points: true } } },
     }),
-    db.bonusAward.groupBy({ by: ["squadId"], where: { squadId: { in: ids }, date: { gte: period.from, lte: period.to } }, _sum: { points: true } }),
+    includeBonus
+      ? db.bonusAward.groupBy({ by: ["squadId"], where: { squadId: { in: ids }, date: { gte: period.from, lte: period.to } }, _sum: { points: true } })
+      : [],
   ]);
-  const totals = new Map<string, number>();
-  for (const s of slots) totals.set(s.squadId, (totals.get(s.squadId) ?? 0) + s.checkIns.reduce((a, c) => a + c.points, 0));
-  for (const b of bonuses) totals.set(b.squadId, (totals.get(b.squadId) ?? 0) + (b._sum.points ?? 0));
+  const totals = sumPoints(
+    slots.map((s) => ({ key: s.squadId, points: s.checkIns.reduce((a, c) => a + c.points, 0) })),
+    bonuses.map((b) => ({ key: b.squadId, points: b._sum.points ?? 0 })),
+    includeBonus,
+  );
   return squadVsSquad(
     squads.filter((s) => s._count.members > 0).map((s) => ({ id: s.id, name: s.name, city: s.city, total: totals.get(s.id) ?? 0, members: s._count.members })),
     squad.id,

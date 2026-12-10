@@ -30,7 +30,7 @@ export function RewardChest({ count, href, className }: RewardChestProps) {
       </svg>
       <div className="min-w-0">
         <p className={cn("font-heading text-base font-bold", waiting ? "text-foreground" : "text-muted-foreground")}>{label}</p>
-        {waiting && <p className="text-xs text-muted-foreground">From your elders and local sponsors</p>}
+        {waiting && <p data-small-label className="text-xs text-muted-foreground">From your squad&apos;s supporters</p>}
       </div>
       {waiting && (
         <span className="ml-auto grid size-7 shrink-0 place-items-center rounded-full bg-gold-fill text-xs font-bold text-midnight tabular-nums">
@@ -42,7 +42,7 @@ export function RewardChest({ count, href, className }: RewardChestProps) {
 
   const classes = cn("glass flex items-center gap-4 rounded-3xl p-4", waiting && "ring-1 ring-gold/40", className);
   return href ? (
-    <Link href={href} className={cn(classes, "min-h-11 transition-transform active:scale-[0.98]")}>
+    <Link href={href} className={cn(classes, "min-h-12 transition-transform active:scale-[0.98]")}>
       {body}
     </Link>
   ) : (

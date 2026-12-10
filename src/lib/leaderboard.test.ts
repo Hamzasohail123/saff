@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankRows, squadVsSquad } from "./leaderboard";
+import { rankRows, squadVsSquad, sumPoints } from "./leaderboard";
 
 describe("rankRows", () => {
   it("ranks by points with shared ranks for ties", () => {
@@ -47,5 +47,40 @@ describe("squadVsSquad", () => {
 
   it("handles a squad with no members", () => {
     expect(squadVsSquad([{ id: "x", name: "New", city: "Leeds", total: 0, members: 0 }])[0].perMember).toBe(0);
+  });
+});
+
+describe("sumPoints (bonus switch)", () => {
+  const checkIns = [
+    { key: "amir", points: 30 },
+    { key: "bilal", points: 25 },
+    { key: "amir", points: 15 },
+  ];
+  const bonuses = [
+    { key: "bilal", points: 10 },
+    { key: "bilal", points: 10 },
+    { key: "cara", points: 8 },
+  ];
+
+  it("adds bonus points when the switch is on", () => {
+    expect(Object.fromEntries(sumPoints(checkIns, bonuses, true))).toEqual({ amir: 45, bilal: 45, cara: 8 });
+  });
+
+  it("counts check-ins only when the switch is off", () => {
+    expect(Object.fromEntries(sumPoints(checkIns, bonuses, false))).toEqual({ amir: 45, bilal: 25 });
+  });
+
+  it("ranks on the visible totals, so a bonus never decides the order when off", () => {
+    const rows = (include: boolean) => {
+      const t = sumPoints(checkIns, bonuses, include);
+      return rankRows(["amir", "bilal", "cara"].map((id) => ({ id, name: id, points: t.get(id) ?? 0 })));
+    };
+    expect(rows(true).map((r) => [r.id, r.rank])).toEqual([["amir", 1], ["bilal", 1], ["cara", 3]]);
+    expect(rows(false).map((r) => [r.id, r.rank])).toEqual([["amir", 1], ["bilal", 2], ["cara", 3]]);
+  });
+
+  it("squad vs squad per member uses the totals without bonuses when off", () => {
+    const t = sumPoints([{ key: "s1", points: 100 }], [{ key: "s1", points: 50 }], false);
+    expect(squadVsSquad([{ id: "s1", name: "S1", city: "X", total: t.get("s1") ?? 0, members: 4 }])[0].perMember).toBe(25);
   });
 });

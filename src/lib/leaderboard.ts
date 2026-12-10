@@ -19,6 +19,21 @@ export function rankRows<T extends Scored>(rows: readonly T[]): (T & { rank: num
   });
 }
 
+export interface PointsRow {
+  key: string;
+  points: number;
+}
+
+/**
+ * Points per key (user or squad). Bonus rows are only added when the bonus switch
+ * is on, so totals match what people can see (SAFF_SIMPLIFY.md §2).
+ */
+export function sumPoints(checkIns: readonly PointsRow[], bonuses: readonly PointsRow[], includeBonus: boolean): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const r of includeBonus ? [...checkIns, ...bonuses] : checkIns) out.set(r.key, (out.get(r.key) ?? 0) + r.points);
+  return out;
+}
+
 export interface SquadTotalInput {
   id: string;
   name: string;

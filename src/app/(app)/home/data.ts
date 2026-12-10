@@ -2,6 +2,7 @@ import type { Prayer, PrayerSlot } from "@prisma/client";
 import { getPrayerDay } from "@/lib/aladhan";
 import type { CurrentUser } from "@/lib/auth/current-user";
 import { db } from "@/lib/db";
+import type { Features } from "@/lib/features";
 import { formatTime } from "@/lib/format";
 import {
   activeChallenge,
@@ -66,7 +67,7 @@ async function nextPrayer(squad: MySquad, today: string, now: Date): Promise<Nex
   };
 }
 
-export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
+export async function loadSquadHome(user: CurrentUser, squad: MySquad, features: Features) {
   const now = new Date();
   const today = dateKeyIn(squad.timezone, now);
   // Rewards don't depend on anything below, so they load alongside the rest
@@ -91,12 +92,14 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
     }),
     db.excuse.findMany({ where: { squadId: squad.id, userId: user.id, date: { gte: from } }, select: { date: true } }),
     db.prayerSlot.findMany({ where: { squadId: squad.id, date: { gte: from, lte: today } }, distinct: ["date"], select: { date: true } }),
-    db.bonusAward.aggregate({ where: { squadId: squad.id, userId: user.id, date: today }, _sum: { points: true } }),
+    features.bonusPoints
+      ? db.bonusAward.aggregate({ where: { squadId: squad.id, userId: user.id, date: today }, _sum: { points: true } })
+      : null,
     getPrayerDay(squad, today),
     user.activeRole === "LEADER" && squad.leaderId === user.id
       ? Promise.all([
-          db.forfeit.count({ where: { squadId: squad.id, status: "DONE_BY_MEMBER" } }),
-          db.schoolCheckInRequest.count({ where: { squadId: squad.id, status: "PENDING" } }),
+          features.forfeits ? db.forfeit.count({ where: { squadId: squad.id, status: "DONE_BY_MEMBER" } }) : 0,
+          features.schoolCheckin ? db.schoolCheckInRequest.count({ where: { squadId: squad.id, status: "PENDING" } }) : 0,
           db.pledge.count({ where: { squadId: squad.id, status: "PENDING_APPROVAL" } }),
         ]).then((counts) => counts.reduce((a, b) => a + b, 0))
       : null,
@@ -109,7 +112,8 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
     excused: new Set(excuses.map((e) => e.date)),
     scheduled: new Set(scheduledDays.map((d) => d.date)),
   });
-  const todayPoints = myCheckIns.filter((c) => c.slot.date === today).reduce((sum, c) => sum + c.points, 0) + (bonusToday._sum.points ?? 0);
+  const todayPoints =
+    myCheckIns.filter((c) => c.slot.date === today).reduce((sum, c) => sum + c.points, 0) + (bonusToday?._sum.points ?? 0);
 
   const mine = pings.find((p) => p.user.id === user.id);
   const challenge = activeChallenge(squad.challenges, today);
@@ -138,7 +142,7 @@ export async function loadSquadHome(user: CurrentUser, squad: MySquad) {
 
   // Private khidmah card: computed only for the member themself (D16)
   let forfeit: ForfeitCardData | null = null;
-  if (!squad.membership.isLeader) {
+  if (features.forfeits && !squad.membership.isLeader) {
     const misses = await memberMisses(squad, user.id, now, 3);
     const when = (date: string) =>
       date === today ? "today's" : date === addDays(today, -1) ? "yesterday's" : `${WEEKDAYS[weekdayOf(date)]}'s`;

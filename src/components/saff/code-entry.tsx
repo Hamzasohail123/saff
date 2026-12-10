@@ -20,7 +20,7 @@ export function CodeEntry({ className, label = "Have a squad code?" }: { classNa
         if (ready) router.push(`/join/${clean}`);
       }}
     >
-      <label htmlFor="squad-code" className="block px-1 text-sm font-semibold">
+      <label htmlFor="squad-code" className="block px-1 text-base font-semibold">
         {label}
       </label>
       <div className="flex gap-2">
